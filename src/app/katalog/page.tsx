@@ -1,7 +1,10 @@
 import React from 'react';
-import { getAllRobots, ambilDaftarItem } from '../../lib/data';
+import { getRobotsAsync, ambilDaftarItem } from '../../lib/data';
 import { Bot, Battery, MapPin, Gauge, Package, ArrowRight, Plus, Layers } from 'lucide-react';
 import Link from 'next/link';
+import FormRobot from '../../components/FormRobot';
+
+export const dynamic = 'force-dynamic';
 
 // ─── Komponen Badge Status (Server Component murni, tanpa state) ─────
 function StatusBadge({ status }: { status: string }) {
@@ -36,8 +39,8 @@ function StatusBadge({ status }: { status: string }) {
  * ke bundle JavaScript klien.
  */
 export default async function KatalogPage() {
-  // Akses data di sisi server — fungsi ini hanya berjalan di server
-  const robots = getAllRobots();
+  // Akses data persisten langsung dari PostgreSQL via Prisma ORM
+  const robots = await getRobotsAsync();
   const items = await ambilDaftarItem();
 
   const totalRobots = robots.length;
@@ -94,6 +97,16 @@ export default async function KatalogPage() {
       </div>
 
       {/* Grid Kartu Robot */}
+      <details className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 sm:p-5">
+        <summary className="cursor-pointer text-xs sm:text-sm font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-2 select-none">
+          <Plus className="w-4 h-4" />
+          Registrasi Unit Robot AGV Baru (Create ke PostgreSQL)
+        </summary>
+        <div className="mt-4 pt-4 border-t border-slate-800">
+          <FormRobot />
+        </div>
+      </details>
+
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-white uppercase tracking-wider">

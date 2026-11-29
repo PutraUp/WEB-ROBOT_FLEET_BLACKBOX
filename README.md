@@ -1,7 +1,7 @@
 # Robot Fleet Black Box 🛡️🤖
 
 > **Aplikasi Web Pemantauan Armada Robot Logistik AGV & Verifikasi Integritas Log Forensik Kriptografi HMAC-SHA256**  
-> *Tugas Pengembangan Aplikasi Web (Milestone 1)*
+> *Pengembangan Aplikasi Web — Milestone 1 (`v0.1`) & Milestone 2 (`v0.2`: Server Actions, Zod, PostgreSQL & Prisma ORM 7)*
 
 ![Lighthouse Accessibility Score: 93](docs/lighthouse-score.png)
 
@@ -65,13 +65,15 @@ Aplikasi mengimplementasikan *Role-Based Access Control* (RBAC) dengan 3 peran p
 
 ## 🛠️ 3. Teknologi yang Digunakan
 
-* **Framework:** [Next.js 15 (App Router)](https://nextjs.org/) (Hybrid Server & Client Components)
-* **Frontend Library:** [React 18.3](https://react.dev/) (Functional Components, Hooks, Error Boundaries)
-* **Bahasa:** [TypeScript 5.7](https://www.typescriptlang.org/) (Strict type checking)
+* **Framework:** [Next.js 15 (App Router)](https://nextjs.org/) (Server Components, Client Components, Server Actions)
+* **Frontend Library:** [React 19](https://react.dev/) (Hooks, `useActionState`, Error Boundaries)
+* **Bahasa:** [TypeScript 5](https://www.typescriptlang.org/) (Strict type checking)
+* **Basis Data & ORM:** [PostgreSQL 18](https://www.postgresql.org/) & [Prisma ORM 7](https://www.prisma.io/) (`@prisma/adapter-pg`)
+* **Validasi Sisi Server:** [Zod 4](https://zod.dev/)
 * **Styling & Desain:** [Tailwind CSS 3.4](https://tailwindcss.com/) (Utility-first CSS, dark industrial cyber theme)
 * **Ikonografi:** [Lucide React](https://lucide.dev/) (Cyber security & industrial icons)
-* **Keamanan Data:** `server-only` (Mencegah kebocoran kunci HMAC dan data sensitif ke bundle browser)
-* **Mesin Kriptografi:** Web Crypto API (`window.crypto.subtle`) dengan fallback HMAC-SHA256 (RFC 2104)
+* **Keamanan Data:** `server-only` (Mencegah kebocoran kunci HMAC dan kredensial DB ke bundle browser)
+* **Mesin Kriptografi:** Web Crypto API (`crypto.subtle`) & Node.js `node:crypto` HMAC-SHA256 (RFC 2104) / AES-256-GCM (NIST SP 800-38D)
 
 ---
 
@@ -142,37 +144,58 @@ Pengujian aksesibilitas (*Web Accessibility Audit*) dilakukan langsung pada ling
 ## ⚡ 6. Petunjuk Menjalankan Proyek
 
 ### Prasyarat Sistem
-* [Node.js](https://nodejs.org/) versi 18.18+ atau versi 20+
+* [Node.js](https://nodejs.org/) versi 20+ (direkomendasikan Node 24 LTS)
+* [PostgreSQL](https://www.postgresql.org/) versi 16/18 berjalan di port `5432`
 * [npm](https://www.npmjs.com/) versi 9+
 
 ### Langkah-Langkah Menjalankan:
 
-1. **Jalankan server pengembangan (Dev Server):**
+1. **Salin konfigurasi environment tanpa rahasia:**
+   Salin `.env.example` menjadi `.env` (untuk `DATABASE_URL`) dan `.env.local` (untuk `AEAD_MASTER_KEY_HEX` & akun demo), lalu isi dengan kredensial lokal Anda.
+
+2. **Instalasi dependensi, migrasi, generate, dan seed database (Prisma ORM 7):**
+   ```bash
+   npm install
+   npx prisma migrate dev --name init
+   npx prisma generate
+   npx prisma db seed
+   ```
+
+3. **Jalankan server pengembangan (Dev Server):**
    ```bash
    npm run dev
    ```
 
-2. **Buka aplikasi di peramban:**  
-   Buka URL lokal:
-   👉 **`http://localhost:3000/`**
+4. **Buka aplikasi di peramban:**  
+   Buka URL lokal `http://localhost:3000/` (dan `/katalog` untuk menguji CRUD persisten `Robot`, `BlackBoxLog`, serta `Item`).
 
-3. **Verifikasi ESLint & Validasi Kode:**
+5. **Verifikasi ESLint, TypeScript, dan Test Suite:**
    ```bash
+   npx tsc --noEmit
    npm run lint
-   ```
-
-4. **Eksekusi Test Suite Kriptografi AEAD (Tugas 2):**
-   ```bash
-   npm test
-   # atau
+   npm run test:milestone02
+   npm run test:modul05
    npm run test:crypto
    ```
 
-5. **Kompilasi Versi Produksi (Build):**
+6. **Kompilasi Versi Produksi (Build):**
    ```bash
    npm run build
    npm run start
    ```
+
+---
+
+## 🚀 6B. Perkembangan Milestone 2 (`v0.2`): Logika Server & Persistensi Database
+
+Dibandingkan versi Milestone 1 (`v0.1` berbasis *mock data* klien), versi **`v0.2`** menambahkan:
+* **Pemodelan Data Relasional (`prisma/schema.prisma`)**: Relasi 1:N `Robot` (`robots`) ↔ `BlackBoxLog` (`black_box_logs`) dengan `onDelete: Restrict` dan `@@unique([robotId, seq])`, serta model `Item`, `IncidentRecord`, dan `AuditLog`.
+* **CRUD Lengkap & Persisten melalui Server Actions (`src/app/katalog/actions.ts`)**:
+  * **Entitas Induk `Robot`**: Create (`tambahRobot` di `/katalog`), Read (`getRobotsAsync` / `getRobotByIdAsync`), Update (`ubahRobot` di `/katalog/[id]`), dan Delete (`hapusRobot` dengan pengecekan relasi `onDelete: Restrict`).
+  * **Entitas Anak `BlackBoxLog`**: Create (`tambahLog` dengan tanda tangan HMAC-SHA256 & transaksi update `checkpointHead`), Read (`getLogsByRobotIdAsync`), Update (`ubahLog`), dan Delete (`hapusLog`).
+  * **Entitas `Item`**: Create, Read, Update (`ubahItem`), dan Delete (`hapusItem`).
+* **Validasi Sisi Server (`src/lib/skema.ts`)**: Seluruh masukan divalidasi dengan **Zod 4** sebelum menyentuh basis data dan mengembalikan galat per-field yang jelas.
+* **Dokumentasi Pengujian (12 Skenario — 100% Lulus)**: Lihat [`docs/milestone-02-pengujian.md`](docs/milestone-02-pengujian.md).
 
 ---
 

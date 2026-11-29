@@ -251,19 +251,17 @@ export function cariItem(id: number): Item | undefined {
 export async function ambilDaftarItem(): Promise<Item[]> {
   try {
     const itemsDb = await prisma.item.findMany({ orderBy: { id: "asc" } });
-    if (itemsDb && itemsDb.length > 0) {
-      return itemsDb.map((item) => ({
-        id: item.id,
-        judul: item.judul,
-        kategori: item.kategori as Kategori,
-        deskripsi: item.deskripsi,
-        tersedia: item.tersedia,
-      }));
-    }
+    return itemsDb.map((item) => ({
+      id: item.id,
+      judul: item.judul,
+      kategori: item.kategori as Kategori,
+      deskripsi: item.deskripsi,
+      tersedia: item.tersedia,
+    }));
   } catch {
     // Toleransi jika server database belum aktif
+    return daftarItem;
   }
-  return daftarItem;
 }
 
 /**
@@ -272,17 +270,126 @@ export async function ambilDaftarItem(): Promise<Item[]> {
 export async function cariItemAsync(id: number): Promise<Item | undefined> {
   try {
     const itemDb = await prisma.item.findUnique({ where: { id } });
-    if (itemDb) {
-      return {
-        id: itemDb.id,
-        judul: itemDb.judul,
-        kategori: itemDb.kategori as Kategori,
-        deskripsi: itemDb.deskripsi,
-        tersedia: itemDb.tersedia,
-      };
+    if (!itemDb) {
+      return undefined;
+    }
+    return {
+      id: itemDb.id,
+      judul: itemDb.judul,
+      kategori: itemDb.kategori as Kategori,
+      deskripsi: itemDb.deskripsi,
+      tersedia: itemDb.tersedia,
+    };
+  } catch {
+    // Toleransi jika server database belum aktif
+    return cariItem(id);
+  }
+}
+
+export type BlackBoxLogDbEntry = BlackBoxLogEntry & { id: number };
+
+/**
+ * Mengambil daftar armada robot AGV dari PostgreSQL via Prisma ORM.
+ * Menyembunyikan hmacKey untuk keamanan dan menghitung total log dari relasi.
+ */
+export async function getRobotsAsync(): Promise<AGVRobot[]> {
+  try {
+    const robotsDb = await prisma.robot.findMany({
+      orderBy: { id: 'asc' },
+      include: { _count: { select: { logs: true } } },
+    });
+    if (robotsDb && robotsDb.length > 0) {
+      return robotsDb.map((r) => {
+        const fallback = getRobotById(r.id);
+        return {
+          id: r.id,
+          name: r.name,
+          model: r.model,
+          status: r.status as AGVRobot['status'],
+          battery: r.battery,
+          zone: r.zone,
+          coordinates: fallback?.coordinates ?? { x: 10, y: 10 },
+          speed: r.speed,
+          lastPing: r.lastPing.toISOString(),
+          hmacKey: '',
+          currentTask: r.currentTask,
+          payloadWeight: r.payloadWeight,
+          checkpointHead: r.checkpointHead ?? undefined,
+          totalLogsCount: r._count.logs,
+        };
+      });
     }
   } catch {
     // Toleransi jika server database belum aktif
   }
-  return cariItem(id);
+  return ROBOTS_DATA;
+}
+
+/**
+ * Mengambil detail satu robot berdasarkan ID dari PostgreSQL via Prisma ORM.
+ */
+export async function getRobotByIdAsync(id: string): Promise<AGVRobot | undefined> {
+  try {
+    const r = await prisma.robot.findUnique({
+      where: { id },
+      include: { _count: { select: { logs: true } } },
+    });
+    if (r) {
+      const fallback = getRobotById(r.id);
+      return {
+        id: r.id,
+        name: r.name,
+        model: r.model,
+        status: r.status as AGVRobot['status'],
+        battery: r.battery,
+        zone: r.zone,
+        coordinates: fallback?.coordinates ?? { x: 10, y: 10 },
+        speed: r.speed,
+        lastPing: r.lastPing.toISOString(),
+        hmacKey: '',
+        currentTask: r.currentTask,
+        payloadWeight: r.payloadWeight,
+        checkpointHead: r.checkpointHead ?? undefined,
+        totalLogsCount: r._count.logs,
+      };
+    }
+    // Jika PostgreSQL aktif namun baris tidak ada, return undefined (jangan fallback ke mock agar delete konsisten!)
+    return undefined;
+  } catch {
+    // Toleransi jika server database belum aktif
+  }
+  return getRobotById(id);
+}
+
+/**
+ * Mengambil daftar entri log rantai hash milik satu unit robot dari PostgreSQL.
+ */
+export async function getLogsByRobotIdAsync(robotId: string): Promise<BlackBoxLogDbEntry[]> {
+  try {
+    const logsDb = await prisma.blackBoxLog.findMany({
+      where: { robotId },
+      orderBy: { seq: 'asc' },
+    });
+    return logsDb.map((entry) => {
+      const p = (entry.payload ?? {}) as Record<string, unknown>;
+      return {
+        id: entry.id,
+        seq: entry.seq,
+        ts: entry.ts.toISOString(),
+        prev_mac: entry.prevMac,
+        payload: {
+          x: typeof p.x === 'number' ? p.x : 0,
+          y: typeof p.y === 'number' ? p.y : 0,
+          speed: typeof p.speed === 'number' ? p.speed : 0,
+          battery: typeof p.battery === 'number' ? p.battery : 100,
+          status: (typeof p.status === 'string' ? p.status : 'ACTIVE') as AGVRobot['status'],
+          task: typeof p.task === 'string' ? p.task : undefined,
+        },
+        mac: entry.mac,
+      };
+    });
+  } catch {
+    // Toleransi jika server database belum aktif
+  }
+  return (LOGS_DATA[robotId] || []).map((entry, idx) => ({ ...entry, id: idx + 1 }));
 }

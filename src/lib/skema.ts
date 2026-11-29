@@ -186,3 +186,50 @@ export const skemaQueryRobot = z.object({
   zone: z.string().trim().min(1, "Filter zone tidak boleh kosong").optional(),
 });
 
+// ─── Skema FormData CRUD Server Actions (Milestone 2 / v0.2) ─────────
+
+export const skemaRobotUpdateForm = z.object({
+  name: robotMutableFields.name,
+  model: robotMutableFields.model,
+  status: robotMutableFields.status,
+  battery: robotMutableFields.battery,
+  zone: robotMutableFields.zone,
+  speed: robotMutableFields.speed,
+  currentTask: robotMutableFields.currentTask,
+  payloadWeight: robotMutableFields.payloadWeight,
+});
+
+export const skemaLogCreateForm = z.object({
+  seq: z.coerce
+    .number({ error: "Nomor urut (seq) harus berupa angka" })
+    .int("Nomor urut (seq) harus bilangan bulat")
+    .min(1, "Nomor urut (seq) minimal 1"),
+  x: z.coerce
+    .number({ error: "Koordinat X harus berupa angka" })
+    .min(0, "Koordinat X minimal 0 m")
+    .max(40, "Koordinat X maksimal 40 m"),
+  y: z.coerce
+    .number({ error: "Koordinat Y harus berupa angka" })
+    .min(0, "Koordinat Y minimal 0 m")
+    .max(35, "Koordinat Y maksimal 35 m"),
+  speed: robotMutableFields.speed,
+  battery: robotMutableFields.battery,
+  status: robotMutableFields.status,
+  task: z
+    .string({ error: "Deskripsi aktivitas log wajib diisi" })
+    .trim()
+    .min(3, "Deskripsi aktivitas minimal 3 karakter")
+    .max(120, "Deskripsi aktivitas maksimal 120 karakter"),
+});
+
+export const skemaLogUpdateForm = z.object({
+  status: robotMutableFields.status,
+  speed: robotMutableFields.speed,
+  battery: robotMutableFields.battery,
+  task: z
+    .string({ error: "Deskripsi aktivitas log wajib diisi" })
+    .trim()
+    .min(3, "Deskripsi aktivitas minimal 3 karakter")
+    .max(120, "Deskripsi aktivitas maksimal 120 karakter"),
+});
+

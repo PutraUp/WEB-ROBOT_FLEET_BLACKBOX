@@ -1,8 +1,30 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { getRobotById, getAllRobotIds, getLogsByRobotId, cariItem, cariItemAsync, daftarItem } from '../../../lib/data';
-import { Battery, MapPin, Gauge, Package, Clock, Hash, ArrowLeft, Shield, CheckCircle, XCircle, Tag } from 'lucide-react';
+import {
+  getRobotByIdAsync,
+  getAllRobotIds,
+  getLogsByRobotIdAsync,
+  cariItemAsync,
+  daftarItem,
+} from '../../../lib/data';
+import {
+  Battery,
+  MapPin,
+  Gauge,
+  Package,
+  Clock,
+  Hash,
+  ArrowLeft,
+  Shield,
+  CheckCircle,
+  XCircle,
+  Tag,
+} from 'lucide-react';
 import Link from 'next/link';
+import RobotDetailCrud from '../../../components/RobotDetailCrud';
+import ItemDetailCrud from '../../../components/ItemDetailCrud';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * generateStaticParams — Membuat daftar parameter statis untuk pre-rendering.
@@ -112,6 +134,9 @@ export default async function RobotDetailPage({
             </Link>
           </div>
         </div>
+
+        {/* Form Ubah & Hapus Item (PostgreSQL) */}
+        <ItemDetailCrud item={item} />
       </div>
     );
   }
@@ -122,14 +147,14 @@ export default async function RobotDetailPage({
     notFound();
   }
 
-  // Ambil data robot dari modul server-only
-  const robot = getRobotById(id);
+  // Ambil data robot dari PostgreSQL via Prisma ORM
+  const robot = await getRobotByIdAsync(id);
   if (!robot) {
     notFound();
   }
 
-  // Ambil log rantai hash untuk robot ini
-  const logs = getLogsByRobotId(id);
+  // Ambil log rantai hash untuk robot ini dari PostgreSQL
+  const logs = await getLogsByRobotIdAsync(id);
 
   // Helper: Warna status
   const statusColor: Record<string, string> = {
@@ -290,6 +315,9 @@ export default async function RobotDetailPage({
           )}
         </div>
       </div>
+
+      {/* Manajemen CRUD Robot & BlackBoxLog (PostgreSQL) */}
+      <RobotDetailCrud robot={robot} logs={logs} />
 
       {/* Navigasi Bawah */}
       <div className="flex items-center justify-between">
