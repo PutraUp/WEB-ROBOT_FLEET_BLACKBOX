@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck, HardHat, ShieldAlert, Cpu, Terminal, Menu, X, Bot, Info, LogIn, LogOut, UserCheck } from 'lucide-react';
+import { ShieldCheck, HardHat, ShieldAlert, Cpu, Terminal, Menu, X, Bot, Info, LogIn, LogOut, UserCheck, KeyRound } from 'lucide-react';
 import { UserRole } from '../../types';
 import { useRouter, usePathname } from 'next/navigation';
 import { useFleet } from '../../context/FleetContext';
@@ -38,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       badge: openIncidentsCount > 0 ? openIncidentsCount : undefined
     },
     { id: 'aead', path: '/aead', label: 'AEAD Kripto (Tugas 2)', icon: ShieldCheck },
+    { id: 'kunci', path: '/kunci', label: 'Kunci Publik (Tugas 3)', icon: KeyRound },
     { id: 'admin', path: '/admin', label: 'Admin & Audit', icon: HardHat, roleRequired: 'ADMIN' },
     { id: 'tentang', path: '/tentang', label: 'Tentang', icon: Info },
     { id: 'login', path: '/login', label: 'Login (Zod)', icon: LogIn }

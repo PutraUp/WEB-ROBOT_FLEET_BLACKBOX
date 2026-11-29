@@ -208,3 +208,13 @@ Aplikasi ini mengintegrasikan penugasan **Tugas 2 Kriptografi & Keamanan Siber (
 * **Prinsip Keamanan:** Gagal Tertutup (*Fail-Closed*), kunci simetris disimpan di luar git (`.env.local`), masukan divalidasi ketat.
 * **Halaman Demo Interaktif:** Buka rute `/aead` pada aplikasi untuk mencoba enkripsi, tamper simulator, dan live test suite.
 
+---
+
+## 🔑 8. Modul Kriptografi Kunci Publik & Manajemen Kunci Tugas 3 (`v0.3`)
+
+Mengintegrasikan **Tugas 3 Kriptografi (Sub-CPMK 4 & 5, Git Tag `v0.3`)** ke dalam alur utama aplikasi:
+* **Bagian A (Alur Utama Non-Repudiation):** Penandatanganan dan verifikasi laporan/checkpoint forensik armada robot AGV menggunakan **Ed25519 (RFC 8032)** via `node:crypto` dan validasi sidik jari SHA-256 pada registri terpercaya.
+* **Bagian B (Manajemen Siklus Hidup Kunci):** Key Vault terenkripsi **AES-256-GCM** untuk pembangkitan kunci, rotasi versi, pencabutan (`REVOKED`), dan penanganan darurat kompromi kunci (`COMPROMISED` lockdown + regenerasi otomatis).
+* **Halaman Interaktif & API:** Buka `/kunci` (atau panggil `/api/v1/crypto/public-key`).
+* **Dokumentasi & Pengujian:** Lihat [`KEPUTUSAN.md`](KEPUTUSAN.md), [`AI_LOG.md`](AI_LOG.md), dan [`docs/tugas-03-kunci-publik.md`](docs/tugas-03-kunci-publik.md), lalu jalankan `npm run test:tugas3`.
+

@@ -13,6 +13,7 @@ dist-ssr
 .env
 .env*.local
 .env.local
+.runtime-keystore.local.json
 !.env.example
 .next
 out

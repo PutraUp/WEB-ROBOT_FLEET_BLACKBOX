@@ -12,6 +12,7 @@
     "test:crypto": "node scripts/test-aead.mjs",
     "test:modul05": "node --experimental-strip-types scripts/test-modul05.ts",
     "test:milestone02": "node --experimental-strip-types scripts/test-milestone02.ts",
+    "test:tugas3": "node --experimental-strip-types scripts/test-tugas3.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
