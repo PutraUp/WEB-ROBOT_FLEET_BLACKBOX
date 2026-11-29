@@ -39,6 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     { id: 'aead', path: '/aead', label: 'AEAD Kripto (Tugas 2)', icon: ShieldCheck },
     { id: 'kunci', path: '/kunci', label: 'Kunci Publik (Tugas 3)', icon: KeyRound },
+    { id: 'keamanan', path: '/keamanan', label: 'SOC & IR (sec-0.3)', icon: ShieldAlert },
     { id: 'admin', path: '/admin', label: 'Admin & Audit', icon: HardHat, roleRequired: 'ADMIN' },
     { id: 'tentang', path: '/tentang', label: 'Tentang', icon: Info },
     { id: 'login', path: '/login', label: 'Login (Zod)', icon: LogIn }

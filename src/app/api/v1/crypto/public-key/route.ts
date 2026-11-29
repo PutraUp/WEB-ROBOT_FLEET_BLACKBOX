@@ -10,6 +10,8 @@ import {
   verifyForensicDispatch,
 } from "@/lib/crypto/public-key";
 import { loadVaultStore, saveVaultStore } from "@/lib/crypto/vault-store";
+import { recordSecurityEvent } from "@/lib/security/siem-engine";
+import { loadSiemStore, saveSiemStore } from "@/lib/security/siem-store";
 import {
   badRequestProblem,
   internalServerProblem,
@@ -141,6 +143,22 @@ export async function POST(req: Request) {
         allowRotatedVerification: input.allowRotatedVerification,
       });
       saveVaultStore(store);
+
+      if (!verification.valid) {
+        const siemStore = loadSiemStore();
+        const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+        recordSecurityEvent(siemStore, {
+          sourceIp: forwarded,
+          actor: input.signedDoc.keyId,
+          route: pathname,
+          eventType:
+            verification.code === "COMPROMISED_KEY_REJECTED" ? "KEY_COMPROMISE" : "CRYPTO_TAMPER",
+          statusCode: 422,
+          details: `${verification.code}: ${verification.reason}`,
+        });
+        saveSiemStore(siemStore);
+      }
+
       return Response.json(
         {
           success: verification.valid,

@@ -6,9 +6,35 @@ version: '3.8'
 # ==============================================================================
 
 services:
+  # ─── Service Reverse Proxy TLS (Nginx - Satu-satunya Entry Point Publik) ──────
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: fleet-tls-proxy
+    restart: unless-stopped
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./security/nginx-tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./security/certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+    networks:
+      - edge-public-net
+      - internal-fleet-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+      - CHOWN
+      - SETUID
+      - SETGID
+
   # ─── Service Database (PostgreSQL) ──────────────────────────────────────────
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: fleet-postgres-db
     restart: unless-stopped
     environment:
@@ -16,14 +42,13 @@ services:
       POSTGRES_USER: fleet_app_user
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     # KONTROL HARDENING 1: Port database TIDAK dipublikasikan ke host/internet!
-    # Hanya menggunakan 'expose' agar eksklusif diakses internal oleh container 'app'
     expose:
       - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./security/secrets/db_password.txt:/run/secrets/db_password:ro
     networks:
-      - internal-fleet-net
+      - db-isolated-net
     # KONTROL HARDENING 2: Pembatasan Linux Capabilities & No New Privileges
     security_opt:
       - no-new-privileges:true
@@ -45,15 +70,16 @@ services:
     user: "1001:1001" # KONTROL HARDENING 3: Menjalankan container sebagai pengguna non-root
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://fleet_app_user:password_rahasia_internal@db:5432/fleet_blackbox_db
-    # KONTROL HARDENING 4: Port aplikasi tidak dipublikasikan ke publik 0.0.0.0
-    # Hanya terikat ke loopback lokal 127.0.0.1 untuk reverse proxy (Nginx/Cloudflare Tunnel)
-    ports:
-      - "127.0.0.1:3000:3000"
+      DATABASE_URL: ${DATABASE_URL}
+      AEAD_MASTER_KEY_HEX: ${AEAD_MASTER_KEY_HEX}
+    # KONTROL HARDENING 4: Port 3000 TIDAK dipublikasikan ke host (hanya internal ke proxy)
+    expose:
+      - "3000"
     depends_on:
       - db
     networks:
       - internal-fleet-net
+      - db-isolated-net
     # KONTROL HARDENING 5: Menghapus seluruh Linux Capabilities
     security_opt:
       - no-new-privileges:true
@@ -64,9 +90,14 @@ services:
       - /tmp
 
 networks:
+  edge-public-net:
+    driver: bridge
   internal-fleet-net:
     driver: bridge
-    internal: false # Mengizinkan outbound jika diperlukan, namun ingress terisolasi
+    internal: true
+  db-isolated-net:
+    driver: bridge
+    internal: true # Segmen basis data terisolasi penuh tanpa rute keluar/internet
 
 volumes:
   pgdata:

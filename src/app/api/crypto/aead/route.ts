@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomBytes } from 'node:crypto';
 import {
   encryptAEAD,
   decryptAEAD,
@@ -7,14 +8,18 @@ import {
   AeadIntegrityError
 } from '@/lib/crypto/aead';
 
+let ephemeralDevKeyHex: string | null = null;
+
 // Ambil master key dari environment variable di luar repositori (.env.local)
 const getServerMasterKey = (): string => {
   const envKey = process.env.AEAD_MASTER_KEY_HEX;
   if (envKey && envKey.trim().length === 64) {
     return envKey.trim();
   }
-  // Fallback dev key jika env belum diisi
-  return '94e1ddacfdd38a5e078004098e72b64d2208d23176ac0a0ad16e87ba263fd4d2';
+  if (!ephemeralDevKeyHex) {
+    ephemeralDevKeyHex = randomBytes(32).toString('hex');
+  }
+  return ephemeralDevKeyHex;
 };
 
 export async function GET() {

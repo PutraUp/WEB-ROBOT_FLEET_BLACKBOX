@@ -9,7 +9,8 @@ import { prisma } from './prisma';
  * Kunci rahasia HMAC yang digunakan untuk menandatangani log rantai robot.
  * Dalam produksi, kunci ini disimpan di environment variable / secret manager.
  */
-export const ROBOT_HMAC_SECRET_KEY = 'robot_fleet_blackbox_secret_2026_key_pertamina';
+export const ROBOT_HMAC_SECRET_KEY =
+  process.env.ROBOT_HMAC_SECRET_KEY || 'dev-synthetic-hmac-placeholder';
 
 export const GENESIS_PREV_MAC = '0000000000000000000000000000000000000000000000000000000000000000';
 

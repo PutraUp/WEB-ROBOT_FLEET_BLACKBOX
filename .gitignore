@@ -14,6 +14,10 @@ dist-ssr
 .env*.local
 .env.local
 .runtime-keystore.local.json
+.runtime-siem-logs.local.json
+security/backups/
+security/secrets/
+security/certs/
 !.env.example
 .next
 out
