@@ -1,0 +1,714 @@
+openapi: 3.1.0
+info:
+  title: Robot Fleet Black Box & Inventory RESTful API
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+  description: >
+    RESTful API v1 untuk manajemen armada robot AGV, pembacaan rantai log
+    forensik Black Box, serta katalog inventaris perangkat pendukung.
+    Menggunakan validasi Zod 4 dan format galat Problem Details (RFC 9457).
+
+servers:
+  - url: /api/v1
+    description: Server lokal Next.js App Router
+
+security: []
+
+tags:
+  - name: Robots
+    description: Operasi CRUD unit armada robot AGV dan pengecekan relasi log
+  - name: BlackBoxLogs
+    description: Pembacaan rantai hash log forensik milik unit robot
+  - name: Items
+    description: Operasi CRUD katalog perangkat pendukung (Modul 5)
+
+paths:
+  /robots:
+    get:
+      tags: [Robots]
+      operationId: listRobots
+      summary: Mengambil daftar unit robot AGV dengan filter dan pagination
+      parameters:
+        - $ref: '#/components/parameters/HalamanQuery'
+        - $ref: '#/components/parameters/BatasQuery'
+        - name: status
+          in: query
+          required: false
+          description: Filter berdasarkan status operasional robot
+          schema:
+            $ref: '#/components/schemas/RobotStatus'
+        - name: zone
+          in: query
+          required: false
+          description: Filter sebagian nama zona operasional (case-insensitive)
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: Daftar unit robot berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RobotPublic'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Robots]
+      operationId: createRobot
+      summary: Mendaftarkan unit robot AGV baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RobotCreateInput'
+      responses:
+        '201':
+          description: Unit robot baru berhasil dibuat
+          headers:
+            Location:
+              description: URI resource robot yang baru dibuat
+              schema:
+                type: string
+                example: /api/v1/robots/AGV-05
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RobotPublic'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /robots/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RobotIdPath'
+    get:
+      tags: [Robots]
+      operationId: getRobotById
+      summary: Mengambil detail satu unit robot AGV
+      responses:
+        '200':
+          description: Detail unit robot ditemukan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RobotDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    patch:
+      tags: [Robots]
+      operationId: updateRobotById
+      summary: Memperbarui sebagian atribut unit robot AGV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RobotPatchInput'
+      responses:
+        '200':
+          description: Data unit robot berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RobotPublic'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags: [Robots]
+      operationId: deleteRobotById
+      summary: Menghapus unit robot AGV jika tidak memiliki relasi log
+      responses:
+        '204':
+          description: Unit robot berhasil dihapus (tanpa body)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /robots/{id}/logs:
+    parameters:
+      - $ref: '#/components/parameters/RobotIdPath'
+    get:
+      tags: [BlackBoxLogs]
+      operationId: listRobotLogs
+      summary: Mengambil daftar rantai log Black Box milik satu unit robot
+      responses:
+        '200':
+          description: Rantai log forensik robot berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [robotId, robotName, checkpointHead, data, total]
+                properties:
+                  robotId:
+                    type: string
+                    example: AGV-01
+                  robotName:
+                    type: string
+                    example: Titan-Alpha
+                  checkpointHead:
+                    type: [string, 'null']
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BlackBoxLog'
+                  total:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /items:
+    get:
+      tags: [Items]
+      operationId: listItems
+      summary: Mengambil daftar item katalog perangkat dengan filter dan pagination
+      parameters:
+        - $ref: '#/components/parameters/HalamanQuery'
+        - $ref: '#/components/parameters/BatasQuery'
+        - name: kategori
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ItemKategori'
+        - name: tersedia
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
+      responses:
+        '200':
+          description: Daftar item katalog berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Item'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Items]
+      operationId: createItem
+      summary: Menambahkan item katalog perangkat baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemCreateInput'
+      responses:
+        '201':
+          description: Item katalog baru berhasil dibuat
+          headers:
+            Location:
+              description: URI resource item yang baru dibuat
+              schema:
+                type: string
+                example: /api/v1/items/4
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ItemIdPath'
+    get:
+      tags: [Items]
+      operationId: getItemById
+      summary: Mengambil detail satu item katalog berdasarkan ID integer
+      responses:
+        '200':
+          description: Detail item ditemukan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    patch:
+      tags: [Items]
+      operationId: updateItemById
+      summary: Memperbarui sebagian atribut item katalog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemPatchInput'
+      responses:
+        '200':
+          description: Item katalog berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags: [Items]
+      operationId: deleteItemById
+      summary: Menghapus satu item katalog berdasarkan ID integer
+      responses:
+        '204':
+          description: Item katalog berhasil dihapus (tanpa body)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  parameters:
+    HalamanQuery:
+      name: halaman
+      in: query
+      required: false
+      description: Nomor halaman pagination (minimal 1)
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    BatasQuery:
+      name: batas
+      in: query
+      required: false
+      description: Jumlah data per halaman (1..50)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+    RobotIdPath:
+      name: id
+      in: path
+      required: true
+      description: ID unik unit robot dengan pola AGV-XX
+      schema:
+        type: string
+        pattern: '^AGV-\d{2,4}$'
+        example: AGV-01
+    ItemIdPath:
+      name: id
+      in: path
+      required: true
+      description: ID bilangan bulat positif item katalog (INT4)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+        example: 1
+
+  schemas:
+    RobotStatus:
+      type: string
+      enum: [ONLINE, ACTIVE, IDLE, CHARGING, ALERT, OFFLINE]
+
+    ItemKategori:
+      type: string
+      enum: [energi, lingkungan, kampus]
+
+    PaginationMeta:
+      type: object
+      required: [halaman, batas, total, totalHalaman]
+      properties:
+        halaman:
+          type: integer
+          minimum: 1
+        batas:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+        totalHalaman:
+          type: integer
+          minimum: 0
+
+    RobotPublic:
+      type: object
+      required:
+        - id
+        - name
+        - model
+        - status
+        - battery
+        - zone
+        - speed
+        - lastPing
+        - currentTask
+        - payloadWeight
+        - totalLogsCount
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: AGV-01
+        name:
+          type: string
+          example: Titan-Alpha
+        model:
+          type: string
+          example: Forklift AGV-500
+        status:
+          $ref: '#/components/schemas/RobotStatus'
+        battery:
+          type: integer
+          minimum: 0
+          maximum: 100
+        zone:
+          type: string
+        speed:
+          type: number
+        lastPing:
+          type: string
+          format: date-time
+        currentTask:
+          type: string
+        payloadWeight:
+          type: number
+        checkpointHead:
+          type: [string, 'null']
+        totalLogsCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    RobotDetail:
+      allOf:
+        - $ref: '#/components/schemas/RobotPublic'
+        - type: object
+          required: [_count]
+          properties:
+            _count:
+              type: object
+              required: [logs]
+              properties:
+                logs:
+                  type: integer
+                  minimum: 0
+
+    RobotCreateInput:
+      type: object
+      required: [id, name, model, zone, hmacKey]
+      properties:
+        id:
+          type: string
+          pattern: '^AGV-\d{2,4}$'
+          example: AGV-05
+        name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        model:
+          type: string
+          minLength: 2
+          maxLength: 80
+        status:
+          $ref: '#/components/schemas/RobotStatus'
+        battery:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 100
+        zone:
+          type: string
+          minLength: 2
+          maxLength: 80
+        speed:
+          type: number
+          minimum: 0
+          maximum: 10
+          default: 0
+        hmacKey:
+          type: string
+          minLength: 16
+          maxLength: 128
+        currentTask:
+          type: string
+          minLength: 2
+          maxLength: 120
+        payloadWeight:
+          type: number
+          minimum: 0
+          maximum: 5000
+
+    RobotPatchInput:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        model:
+          type: string
+          minLength: 2
+          maxLength: 80
+        status:
+          $ref: '#/components/schemas/RobotStatus'
+        battery:
+          type: integer
+          minimum: 0
+          maximum: 100
+        zone:
+          type: string
+          minLength: 2
+          maxLength: 80
+        speed:
+          type: number
+          minimum: 0
+          maximum: 10
+        hmacKey:
+          type: string
+          minLength: 16
+          maxLength: 128
+        currentTask:
+          type: string
+          minLength: 2
+          maxLength: 120
+        payloadWeight:
+          type: number
+          minimum: 0
+          maximum: 5000
+
+    BlackBoxLog:
+      type: object
+      required: [id, seq, ts, prevMac, payload, mac, createdAt]
+      properties:
+        id:
+          type: integer
+        seq:
+          type: integer
+        ts:
+          type: string
+          format: date-time
+        prevMac:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        mac:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Item:
+      type: object
+      required: [id, judul, kategori, deskripsi, tersedia, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+        kategori:
+          $ref: '#/components/schemas/ItemKategori'
+        deskripsi:
+          type: string
+        tersedia:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ItemCreateInput:
+      type: object
+      required: [judul, kategori, deskripsi]
+      properties:
+        judul:
+          type: string
+          minLength: 3
+          maxLength: 80
+        kategori:
+          $ref: '#/components/schemas/ItemKategori'
+        deskripsi:
+          type: string
+          minLength: 10
+          maxLength: 300
+        tersedia:
+          type: boolean
+          default: false
+
+    ItemPatchInput:
+      type: object
+      minProperties: 1
+      properties:
+        judul:
+          type: string
+          minLength: 3
+          maxLength: 80
+        kategori:
+          $ref: '#/components/schemas/ItemKategori'
+        deskripsi:
+          type: string
+          minLength: 10
+          maxLength: 300
+        tersedia:
+          type: boolean
+
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+  responses:
+    BadRequest:
+      description: Permintaan tidak valid (sintaks JSON rusak, query invalid, atau format ID salah)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: Resource tidak ditemukan di basis data
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: Konflik integritas data (duplikasi nilai unik P2002 atau relasi RESTRICT P2003)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    UnprocessableContent:
+      description: Validasi isi skema Zod gagal
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    InternalError:
+      description: Kesalahan internal server atau koneksi basis data
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'

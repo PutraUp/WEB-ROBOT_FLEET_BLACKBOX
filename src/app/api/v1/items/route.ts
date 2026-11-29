@@ -1,0 +1,90 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { skemaItemPost, skemaQueryItem } from "@/lib/skema";
+import {
+  badRequestProblem,
+  conflictProblem,
+  internalServerProblem,
+  isPrismaErrorCode,
+  parseJsonBody,
+  unprocessableProblem,
+} from "@/lib/api/problem";
+
+export async function GET(req: Request) {
+  const { searchParams, pathname } = new URL(req.url);
+  const queryHasil = skemaQueryItem.safeParse(Object.fromEntries(searchParams.entries()));
+
+  if (!queryHasil.success) {
+    const pesan = queryHasil.error.issues.map((i) => i.message).join("; ");
+    return badRequestProblem(pesan || "Parameter query tidak valid.", pathname);
+  }
+
+  const { halaman, batas, kategori, tersedia } = queryHasil.data;
+  const where: Prisma.ItemWhereInput = {
+    ...(kategori ? { kategori } : {}),
+    ...(typeof tersedia === "boolean" ? { tersedia } : {}),
+  };
+
+  try {
+    const [data, total] = await prisma.$transaction([
+      prisma.item.findMany({
+        where,
+        orderBy: { id: "asc" },
+        skip: (halaman - 1) * batas,
+        take: batas,
+      }),
+      prisma.item.count({ where }),
+    ]);
+
+    return Response.json({
+      data,
+      meta: {
+        halaman,
+        batas,
+        total,
+        totalHalaman: Math.ceil(total / batas),
+      },
+    });
+  } catch (err) {
+    console.error("GET /api/v1/items gagal:", err);
+    return internalServerProblem(pathname);
+  }
+}
+
+export async function POST(req: Request) {
+  const { pathname } = new URL(req.url);
+  const parsedBody = await parseJsonBody(req, pathname);
+  if (!parsedBody.ok) {
+    return parsedBody.response;
+  }
+
+  const hasil = skemaItemPost.safeParse(parsedBody.data);
+  if (!hasil.success) {
+    return unprocessableProblem(hasil.error, pathname);
+  }
+
+  try {
+    const created = await prisma.item.create({
+      data: hasil.data,
+    });
+
+    return Response.json(
+      { data: created },
+      {
+        status: 201,
+        headers: {
+          Location: `/api/v1/items/${created.id}`,
+        },
+      }
+    );
+  } catch (err) {
+    if (isPrismaErrorCode(err, "P2002")) {
+      return conflictProblem(
+        `Item dengan judul "${hasil.data.judul}" sudah terdaftar.`,
+        pathname
+      );
+    }
+    console.error("POST /api/v1/items gagal:", err);
+    return internalServerProblem(pathname);
+  }
+}

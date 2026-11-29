@@ -12,15 +12,12 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient(): PrismaClient {
-  const connectionString =
-    process.env.DATABASE_URL ||
-    'postgresql://fleet_user:fleet_password@localhost:5432/fleet_blackbox_db?schema=public';
-
+  const connectionString = process.env.DATABASE_URL;
   const adapter = new PrismaPg({ connectionString });
   return new PrismaClient({
     adapter,
     // Modul 7: tampilkan query SQL, warning, dan error di terminal development
-    log: ['query', 'warn', 'error'],
+    log: process.env.NODE_ENV === 'development' ? ['query', 'warn', 'error'] : ['error'],
   });
 }
 

@@ -24,3 +24,165 @@ export const skemaMasuk = z.object({
   kataSandi: z.string().min(8, "Kata sandi minimal 8 karakter"),
 });
 
+// ─── Skema RESTful API v1 (Modul 8) ──────────────────────────────────
+
+export const skemaIdInt = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, "Parameter id harus berupa bilangan bulat positif")
+  .transform((v) => Number(v))
+  .refine(
+    (n) => Number.isSafeInteger(n) && n >= 1 && n <= 2147483647,
+    "Parameter id harus berada pada rentang integer 32-bit positif (1..2147483647)"
+  );
+
+export const skemaRobotId = z
+  .string()
+  .trim()
+  .regex(/^AGV-\d{2,4}$/, "Format id robot harus berupa AGV-XX (misal AGV-01)");
+
+export const KATEGORI_ITEM = ["energi", "lingkungan", "kampus"] as const;
+export const STATUS_ROBOT = [
+  "ONLINE",
+  "ACTIVE",
+  "IDLE",
+  "CHARGING",
+  "ALERT",
+  "OFFLINE",
+] as const;
+
+const itemFields = {
+  judul: z
+    .string({ error: "Judul wajib diisi berupa teks" })
+    .trim()
+    .min(3, "Judul minimal 3 karakter")
+    .max(80, "Judul maksimal 80 karakter"),
+  kategori: z.enum(KATEGORI_ITEM, {
+    error: "Kategori harus salah satu dari: energi, lingkungan, kampus",
+  }),
+  deskripsi: z
+    .string({ error: "Deskripsi wajib diisi berupa teks" })
+    .trim()
+    .min(10, "Deskripsi minimal 10 karakter")
+    .max(300, "Deskripsi maksimal 300 karakter"),
+  tersedia: z.boolean({ error: "tersedia harus bernilai boolean" }),
+};
+
+export const skemaItemPost = z.object({
+  ...itemFields,
+  tersedia: itemFields.tersedia.optional().default(false),
+});
+
+export const skemaItemPatch = z
+  .object(itemFields)
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Body PATCH tidak boleh kosong; sertakan minimal satu field yang valid",
+  });
+
+export const skemaQueryItem = z.object({
+  halaman: z.coerce
+    .number({ error: "Parameter halaman harus berupa angka" })
+    .int("Parameter halaman harus bilangan bulat")
+    .min(1, "Parameter halaman minimal 1")
+    .default(1),
+  batas: z.coerce
+    .number({ error: "Parameter batas harus berupa angka" })
+    .int("Parameter batas harus bilangan bulat")
+    .min(1, "Parameter batas minimal 1")
+    .max(50, "Parameter batas maksimal 50")
+    .default(10),
+  kategori: z
+    .enum(KATEGORI_ITEM, {
+      error: "Filter kategori harus salah satu dari: energi, lingkungan, kampus",
+    })
+    .optional(),
+  tersedia: z
+    .enum(["true", "false"], {
+      error: "Filter tersedia harus bernilai true atau false",
+    })
+    .transform((v) => v === "true")
+    .optional(),
+});
+
+const robotMutableFields = {
+  name: z
+    .string({ error: "Nama robot wajib diisi" })
+    .trim()
+    .min(2, "Nama robot minimal 2 karakter")
+    .max(60, "Nama robot maksimal 60 karakter"),
+  model: z
+    .string({ error: "Model robot wajib diisi" })
+    .trim()
+    .min(2, "Model robot minimal 2 karakter")
+    .max(80, "Model robot maksimal 80 karakter"),
+  status: z.enum(STATUS_ROBOT, {
+    error: "Status robot harus salah satu dari: ONLINE, ACTIVE, IDLE, CHARGING, ALERT, OFFLINE",
+  }),
+  battery: z.coerce
+    .number({ error: "Battery harus berupa angka" })
+    .int("Battery harus bilangan bulat")
+    .min(0, "Battery minimal 0")
+    .max(100, "Battery maksimal 100"),
+  zone: z
+    .string({ error: "Zona operasional wajib diisi" })
+    .trim()
+    .min(2, "Zona minimal 2 karakter")
+    .max(80, "Zona maksimal 80 karakter"),
+  speed: z.coerce
+    .number({ error: "Speed harus berupa angka" })
+    .min(0, "Speed minimal 0")
+    .max(10, "Speed maksimal 10 m/s"),
+  hmacKey: z
+    .string({ error: "Kunci HMAC wajib diisi" })
+    .trim()
+    .min(16, "Kunci HMAC minimal 16 karakter")
+    .max(128, "Kunci HMAC maksimal 128 karakter"),
+  currentTask: z
+    .string()
+    .trim()
+    .min(2, "Tugas saat ini minimal 2 karakter")
+    .max(120, "Tugas maksimal 120 karakter"),
+  payloadWeight: z.coerce
+    .number({ error: "Payload weight harus berupa angka" })
+    .min(0, "Payload weight tidak boleh negatif")
+    .max(5000, "Payload weight maksimal 5000 kg"),
+};
+
+export const skemaRobotPost = z.object({
+  id: skemaRobotId,
+  ...robotMutableFields,
+  status: robotMutableFields.status.optional().default("IDLE"),
+  battery: robotMutableFields.battery.optional().default(100),
+  speed: robotMutableFields.speed.optional().default(0),
+  currentTask: robotMutableFields.currentTask.optional().default("Menunggu Penugasan"),
+  payloadWeight: robotMutableFields.payloadWeight.optional().default(0),
+});
+
+export const skemaRobotPatch = z
+  .object(robotMutableFields)
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Body PATCH tidak boleh kosong; sertakan minimal satu field yang valid",
+  });
+
+export const skemaQueryRobot = z.object({
+  halaman: z.coerce
+    .number({ error: "Parameter halaman harus berupa angka" })
+    .int("Parameter halaman harus bilangan bulat")
+    .min(1, "Parameter halaman minimal 1")
+    .default(1),
+  batas: z.coerce
+    .number({ error: "Parameter batas harus berupa angka" })
+    .int("Parameter batas harus bilangan bulat")
+    .min(1, "Parameter batas minimal 1")
+    .max(50, "Parameter batas maksimal 50")
+    .default(10),
+  status: z
+    .enum(STATUS_ROBOT, {
+      error: "Filter status harus salah satu dari: ONLINE, ACTIVE, IDLE, CHARGING, ALERT, OFFLINE",
+    })
+    .optional(),
+  zone: z.string().trim().min(1, "Filter zone tidak boleh kosong").optional(),
+});
+

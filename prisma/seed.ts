@@ -1,6 +1,14 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-const prisma = new PrismaClient();
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) {
+  throw new Error('DATABASE_URL belum dikonfigurasi pada berkas .env');
+}
+
+const adapter = new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log('Memulai proses seeding database PostgreSQL...');
@@ -8,21 +16,18 @@ async function main() {
   // 1. Seeding Data Item Katalog (Idempoten via upsert)
   const items = [
     {
-      id: 1,
       judul: 'Sensor Getaran Turbin',
       kategori: 'energi',
       deskripsi: 'Pemantau vibrasi real-time untuk turbin generator pembangkit listrik.',
       tersedia: true,
     },
     {
-      id: 2,
       judul: 'Pengukur Kualitas Udara Lab',
       kategori: 'lingkungan',
       deskripsi: 'Sensor partikulat PM2.5 dan PM10 untuk keselamatan ruangan praktikum.',
       tersedia: true,
     },
     {
-      id: 3,
       judul: 'Smart Metering Gedung Utama',
       kategori: 'kampus',
       deskripsi: 'Pencatat konsumsi daya listrik per lantai gedung rektorat.',
@@ -55,7 +60,8 @@ async function main() {
       hmacKey: 'robot_fleet_blackbox_secret_2026_key_pertamina_01',
       currentTask: 'Pallet Transfer to Bay A-12',
       payloadWeight: 350.0,
-      totalLogsCount: 8,
+      checkpointHead: 'a9f24c8710bde40108ecf93415e96a2001bbcf809428a2f9871374491b5c0fbc',
+      totalLogsCount: 3,
     },
     {
       id: 'AGV-02',
@@ -68,7 +74,8 @@ async function main() {
       hmacKey: 'robot_fleet_blackbox_secret_2026_key_pertamina_02',
       currentTask: 'EMERGENCY STOP - Investigasi Insiden',
       payloadWeight: 120.0,
-      totalLogsCount: 10,
+      checkpointHead: '5cb0a9dc76f988da983e5152a831c66db00327c8bf597fc7c6e00bf3d5a79147',
+      totalLogsCount: 2,
     },
     {
       id: 'AGV-03',
@@ -81,7 +88,8 @@ async function main() {
       hmacKey: 'robot_fleet_blackbox_secret_2026_key_pertamina_03',
       currentTask: 'Pengisian Daya Cepat Terjadwal',
       payloadWeight: 0.0,
-      totalLogsCount: 6,
+      checkpointHead: '106aa07019a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f',
+      totalLogsCount: 0,
     },
     {
       id: 'AGV-04',
@@ -94,7 +102,8 @@ async function main() {
       hmacKey: 'robot_fleet_blackbox_secret_2026_key_pertamina_04',
       currentTask: 'Menunggu Penugasan Selesai Batch',
       payloadWeight: 0.0,
-      totalLogsCount: 5,
+      checkpointHead: '766a0abb81c2c92e92722c85a2bfe8a1a81a664bc24b8b70c76c51a3d192e819',
+      totalLogsCount: 0,
     },
   ];
 
@@ -106,7 +115,45 @@ async function main() {
     });
   }
 
-  console.log('Seeding basis data PostgreSQL berhasil diselesaikan.');
+  // 3. Seeding Data Rantai Log Black Box (Idempoten via upsert komposit robotId_seq)
+  const logs = [
+    {
+      robotId: 'AGV-01',
+      seq: 1,
+      ts: new Date('2026-10-11T15:00:00Z'),
+      prevMac: '0000000000000000000000000000000000000000000000000000000000000000',
+      payload: { x: 10, y: 20, speed: 0.0, battery: 92, status: 'ONLINE', task: 'Sistem aktif' },
+      mac: '1111a9f24c8710bde40108ecf93415e96a2001bbcf809428a2f9871374491b5c',
+    },
+    {
+      robotId: 'AGV-02',
+      seq: 1,
+      ts: new Date('2026-10-11T15:10:00Z'),
+      prevMac: '0000000000000000000000000000000000000000000000000000000000000000',
+      payload: { x: 20, y: 10, speed: 0.0, battery: 48, status: 'ONLINE', task: 'Inisialisasi Sistem Black Box' },
+      mac: '83f94a2b109cde87612efac34091ab54817a23c4d5e6f7a8b9c0d1e2f3a4b5c6',
+    },
+  ];
+
+  for (const log of logs) {
+    await prisma.blackBoxLog.upsert({
+      where: {
+        robotId_seq: {
+          robotId: log.robotId,
+          seq: log.seq,
+        },
+      },
+      update: {
+        ts: log.ts,
+        prevMac: log.prevMac,
+        payload: log.payload,
+        mac: log.mac,
+      },
+      create: log,
+    });
+  }
+
+  console.log(`Seeding selesai: ${items.length} item, ${robots.length} robot, ${logs.length} log.`);
 }
 
 main()
@@ -117,4 +164,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-
