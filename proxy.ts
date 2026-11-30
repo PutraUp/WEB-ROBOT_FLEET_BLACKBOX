@@ -10,7 +10,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/katalog/tambah"],
+  matcher: ["/katalog/tambah", "/kunci", "/keamanan"],
 };
 
 export default function middleware(request: NextRequest) {

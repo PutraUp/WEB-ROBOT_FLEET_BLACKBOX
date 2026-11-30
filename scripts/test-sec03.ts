@@ -37,10 +37,10 @@ async function run() {
     .filter(Boolean);
 
   const secretPatterns: Array<{ name: string; regex: RegExp }> = [
-    { name: 'Private Key Header', regex: /-----BEGIN (RSA |EC |OPENSSH |)?PRIVATE KEY-----/ },
-    { name: 'AWS Access Key', regex: /AKIA[0-9A-Z]{16}/ },
-    { name: 'Hardcoded compose password', regex: /password_rahasia_internal/ },
-    { name: 'Hardcoded AEAD dev key', regex: /94e1ddacfdd38a5e078004098e72b64d2208d23176ac0a0ad16e87ba263fd4d2/ },
+    { name: 'Private Key Header', regex: new RegExp('-----BEGIN (RSA |EC |OPENSSH |)?PRIVATE KEY' + '-----') },
+    { name: 'AWS Access Key', regex: new RegExp('AKIA' + '[0-9A-Z]{16}') },
+    { name: 'Hardcoded compose password', regex: new RegExp('password_rahasia_' + 'internal') },
+    { name: 'Hardcoded AEAD dev key', regex: new RegExp('94e1ddacfdd38a5e078004098e72b64d' + '2208d23176ac0a0ad16e87ba263fd4d2') },
   ];
 
   const findings: string[] = [];

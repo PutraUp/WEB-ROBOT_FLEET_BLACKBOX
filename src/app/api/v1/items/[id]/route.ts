@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { skemaItemPatch } from "@/lib/skema";
+import { requireApiAuth } from "@/lib/auth/session";
 import {
   conflictProblem,
   internalServerProblem,
@@ -41,6 +42,9 @@ export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = requireApiAuth(req, { allowedRoles: ["OPERATOR", "ADMIN"] });
+  if (!auth.ok) return auth.response;
+
   const { pathname } = new URL(req.url);
   const { id: rawId } = await context.params;
   const cekId = parsePositiveIntId(rawId, pathname);
@@ -81,6 +85,9 @@ export async function DELETE(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = requireApiAuth(req, { allowedRoles: ["ADMIN"] });
+  if (!auth.ok) return auth.response;
+
   const { pathname } = new URL(req.url);
   const { id: rawId } = await context.params;
   const cekId = parsePositiveIntId(rawId, pathname);

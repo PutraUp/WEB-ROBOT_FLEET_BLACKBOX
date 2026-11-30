@@ -233,3 +233,63 @@ export const skemaLogUpdateForm = z.object({
     .max(120, "Deskripsi aktivitas maksimal 120 karakter"),
 });
 
+// ─── Skema Autentikasi API & Insiden Forensik (Milestone 3 / v0.3) ───
+
+export const INCIDENT_SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+export const INCIDENT_STATUSES = [
+  "OPEN",
+  "INVESTIGATING",
+  "RESOLVED",
+  "TAMPER_DETECTED",
+] as const;
+
+export const skemaLoginApi = z.object({
+  email: z.string().trim().email("Format email tidak valid"),
+  kataSandi: z.string().min(8, "Kata sandi minimal 8 karakter"),
+});
+
+const incidentFields = {
+  robotId: skemaRobotId,
+  title: z
+    .string({ error: "Judul insiden wajib diisi" })
+    .trim()
+    .min(4, "Judul insiden minimal 4 karakter")
+    .max(120, "Judul insiden maksimal 120 karakter"),
+  description: z
+    .string({ error: "Deskripsi insiden wajib diisi" })
+    .trim()
+    .min(10, "Deskripsi insiden minimal 10 karakter")
+    .max(1000, "Deskripsi insiden maksimal 1000 karakter"),
+  severity: z.enum(INCIDENT_SEVERITIES, {
+    error: "Severity harus LOW, MEDIUM, HIGH, atau CRITICAL",
+  }),
+  anomalyType: z
+    .string({ error: "Jenis anomali wajib diisi" })
+    .trim()
+    .min(3, "Jenis anomali minimal 3 karakter")
+    .max(60, "Jenis anomali maksimal 60 karakter"),
+  status: z.enum(INCIDENT_STATUSES, {
+    error: "Status insiden harus OPEN, INVESTIGATING, RESOLVED, atau TAMPER_DETECTED",
+  }),
+  notes: z.string().trim().max(1000, "Catatan maksimal 1000 karakter").optional(),
+};
+
+export const skemaIncidentPost = z.object({
+  ...incidentFields,
+  status: incidentFields.status.optional().default("OPEN"),
+});
+
+export const skemaIncidentPatch = z
+  .object({
+    title: incidentFields.title,
+    description: incidentFields.description,
+    severity: incidentFields.severity,
+    anomalyType: incidentFields.anomalyType,
+    status: incidentFields.status,
+    notes: incidentFields.notes,
+  })
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "Body PATCH tidak boleh kosong; sertakan minimal satu field insiden yang valid",
+  });
+

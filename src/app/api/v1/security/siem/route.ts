@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requireApiAuth } from "@/lib/auth/session";
 import {
   containIncident,
   recoverIncident,
@@ -49,6 +50,9 @@ const skemaSiemAksi = z.discriminatedUnion("action", [
 ]);
 
 export async function GET(req: Request) {
+  const auth = requireApiAuth(req, { allowedRoles: ["FORENSIC", "ADMIN"] });
+  if (!auth.ok) return auth.response;
+
   const { pathname } = new URL(req.url);
   try {
     const store = loadSiemStore();
@@ -67,6 +71,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const auth = requireApiAuth(req, { allowedRoles: ["FORENSIC", "ADMIN"] });
+  if (!auth.ok) return auth.response;
+
   const { pathname } = new URL(req.url);
   const parsed = await parseJsonBody(req, pathname);
   if (!parsed.ok) return parsed.response;

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { skemaMasuk } from "@/lib/skema";
+import { authenticateSyntheticUser } from "@/lib/auth/session";
 import { buatSesi, hapusSesi } from "@/lib/sesi";
 import type { StatusForm } from "@/lib/status-form";
 
@@ -15,15 +16,12 @@ export async function masuk(
     return { galat: z.flattenError(hasil.error).fieldErrors };
   }
   const { email, kataSandi } = hasil.data;
-  // akun demo sementara; autentikasi sebenarnya pada Modul 10-11
-  if (
-    email !== process.env.DEMO_EMAIL ||
-    kataSandi !== process.env.DEMO_KATA_SANDI
-  ) {
+  const user = authenticateSyntheticUser(email, kataSandi);
+  if (!user) {
     return { pesan: "Email atau kata sandi salah." };
   }
-  await buatSesi(email);
-  redirect("/katalog/tambah");
+  await buatSesi(user);
+  redirect("/katalog");
 }
 
 export async function keluar() {

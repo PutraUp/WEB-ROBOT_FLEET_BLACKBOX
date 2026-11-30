@@ -1,7 +1,7 @@
 # Robot Fleet Black Box 🛡️🤖
 
 > **Aplikasi Web Pemantauan Armada Robot Logistik AGV & Verifikasi Integritas Log Forensik Kriptografi HMAC-SHA256**  
-> *Pengembangan Aplikasi Web — Milestone 1 (`v0.1`) & Milestone 2 (`v0.2`: Server Actions, Zod, PostgreSQL & Prisma ORM 7)*
+> *Pengembangan Aplikasi Web — Milestone 1 (`v0.1`), Milestone 2 (`v0.2`), & Milestone 3 (`v0.3`: REST API, Open-Meteo, Autentikasi RBAC, Anti-IDOR, & Keamanan)*
 
 ![Lighthouse Accessibility Score: 93](docs/lighthouse-score.png)
 
@@ -173,9 +173,13 @@ Pengujian aksesibilitas (*Web Accessibility Audit*) dilakukan langsung pada ling
    ```bash
    npx tsc --noEmit
    npm run lint
+   npm run test:vitest
+   npx @redocly/cli lint docs/api/openapi.yaml
    npm run test:milestone02
    npm run test:modul05
    npm run test:crypto
+   npm run test:tugas3
+   npm run test:sec03
    ```
 
 6. **Kompilasi Versi Produksi (Build):**
@@ -217,4 +221,14 @@ Mengintegrasikan **Tugas 3 Kriptografi (Sub-CPMK 4 & 5, Git Tag `v0.3`)** ke dal
 * **Bagian B (Manajemen Siklus Hidup Kunci):** Key Vault terenkripsi **AES-256-GCM** untuk pembangkitan kunci, rotasi versi, pencabutan (`REVOKED`), dan penanganan darurat kompromi kunci (`COMPROMISED` lockdown + regenerasi otomatis).
 * **Halaman Interaktif & API:** Buka `/kunci` (atau panggil `/api/v1/crypto/public-key`).
 * **Dokumentasi & Pengujian:** Lihat [`KEPUTUSAN.md`](KEPUTUSAN.md), [`AI_LOG.md`](AI_LOG.md), dan [`docs/tugas-03-kunci-publik.md`](docs/tugas-03-kunci-publik.md), lalu jalankan `npm run test:tugas3`.
+
+---
+
+## 🌐 9. Milestone 3 (`v0.3`): RESTful API, Open-Meteo, Autentikasi RBAC & Keamanan
+
+Implementasi **Tugas 3 — Milestone 3 (`v0.3`)** mengintegrasikan layanan API, integrasi eksternal, autentikasi sesi, otorisasi RBAC, kontrol kepemilikan data, serta pengujian otomatis ke produk utama:
+* **RESTful API v1 & RFC 9457 Problem Details:** Endpoint `/api/v1/robots`, `/api/v1/robots/[id]`, `/api/v1/robots/[id]/logs`, `/api/v1/items`, `/api/v1/items/[id]`, `/api/v1/incidents`, `/api/v1/incidents/[id]`, `/api/v1/environment`, `/api/v1/crypto/public-key`, `/api/v1/security/siem`, serta `/api/v1/auth/login` & `/logout`. Spesifikasi OpenAPI 3.1.0 terdokumentasi di [`docs/api/openapi.yaml`](docs/api/openapi.yaml).
+* **Integrasi Layanan Eksternal (`Open-Meteo`):** Widget [`WarehouseEnvironmentWidget`](src/components/fleet/WarehouseEnvironmentWidget.tsx) pada `/katalog` mengambil suhu, kelembapan, cuaca, dan PM2.5 melalui `/api/v1/environment` lengkap dengan indikator loading, penanganan timeout/`5xx`/bad-schema/network error, serta mode simulasi kegagalan.
+* **Autentikasi, RBAC, & Anti-IDOR:** Cookie sesi tertanda tangan **HMAC-SHA256** (`src/lib/auth/session.ts`, `src/lib/sesi.ts`) dengan hashing sandi `scrypt`, perlindungan rute (`/katalog/tambah`, `/kunci`, `/keamanan`), perlindungan Server Actions (`src/app/katalog/actions.ts`), dan isolasi kepemilikan `IncidentRecord` per pengguna pada `/api/v1/incidents/[id]`.
+* **Dokumentasi Keamanan & Pengujian Vitest:** Pemetaan 7 kategori **OWASP Top 10:2025**, matriks RBAC, dan hasil pengujian otomatis terdokumentasi pada [`docs/keamanan.md`](docs/keamanan.md) serta teruji melalui `npm run test:vitest`.
 

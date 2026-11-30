@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { skemaQueryRobot, skemaRobotPost } from "@/lib/skema";
+import { requireApiAuth } from "@/lib/auth/session";
 import {
   badRequestProblem,
   conflictProblem,
@@ -70,6 +71,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const auth = requireApiAuth(req, { allowedRoles: ["OPERATOR", "ADMIN"] });
+  if (!auth.ok) return auth.response;
+
   const { pathname } = new URL(req.url);
   const parsedBody = await parseJsonBody(req, pathname);
   if (!parsedBody.ok) {

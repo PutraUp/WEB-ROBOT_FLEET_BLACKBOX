@@ -12,7 +12,7 @@ import {
   skemaRobotUpdateForm,
 } from "@/lib/skema";
 import { GENESIS_PREV_MAC, judulSudahAda, tambahItem } from "@/lib/data";
-import { bacaSesi } from "@/lib/sesi";
+import { bacaSesi, wajibSesi } from "@/lib/sesi";
 import { prisma } from "@/lib/prisma";
 import { isPrismaErrorCode } from "@/lib/api/problem";
 import type { StatusForm } from "@/lib/status-form";
@@ -33,9 +33,10 @@ export async function simpanItem(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
-  // 1. Sesi: Verifikasi hak akses pengguna
-  if (!(await bacaSesi())) {
-    return { pesan: "Silakan masuk terlebih dahulu." };
+  // 1. Sesi & Otorisasi RBAC: Hanya OPERATOR atau ADMIN yang boleh menambah item
+  const cekSesi = await wajibSesi(["OPERATOR", "ADMIN"]);
+  if (!cekSesi.ok) {
+    return { pesan: cekSesi.alasan };
   }
 
   const mentah = Object.fromEntries(formData);
@@ -107,6 +108,11 @@ export async function ubahItem(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
+  const cekSesi = await wajibSesi(["OPERATOR", "ADMIN"]);
+  if (!cekSesi.ok) {
+    return { pesan: cekSesi.alasan };
+  }
+
   const mentah = Object.fromEntries(formData);
   const hasil = skemaItem.safeParse(mentah);
 
@@ -144,6 +150,11 @@ export async function ubahItem(
 }
 
 export async function hapusItem(id: number): Promise<void> {
+  const cekSesi = await wajibSesi(["ADMIN"]);
+  if (!cekSesi.ok) {
+    throw new Error(cekSesi.alasan);
+  }
+
   try {
     await prisma.item.delete({ where: { id } });
   } catch (e) {
@@ -164,6 +175,11 @@ export async function tambahRobot(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
+  const cekSesi = await wajibSesi(["OPERATOR", "ADMIN"]);
+  if (!cekSesi.ok) {
+    return { pesan: cekSesi.alasan };
+  }
+
   const mentah = Object.fromEntries(formData);
   const nilai = {
     id: String(mentah.id ?? ""),
@@ -214,6 +230,11 @@ export async function ubahRobot(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
+  const cekSesi = await wajibSesi(["OPERATOR", "ADMIN"]);
+  if (!cekSesi.ok) {
+    return { pesan: cekSesi.alasan };
+  }
+
   const mentah = Object.fromEntries(formData);
   const hasil = skemaRobotUpdateForm.safeParse(mentah);
 
@@ -250,6 +271,11 @@ export async function hapusRobot(
   _sebelumnya: StatusForm,
   _formData: FormData
 ): Promise<StatusForm> {
+  const cekSesi = await wajibSesi(["ADMIN"]);
+  if (!cekSesi.ok) {
+    return { pesan: cekSesi.alasan };
+  }
+
   try {
     const robot = await prisma.robot.findUnique({
       where: { id },
@@ -291,6 +317,11 @@ export async function tambahLog(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
+  const cekSesi = await wajibSesi(["OPERATOR", "FORENSIC", "ADMIN"]);
+  if (!cekSesi.ok) {
+    return { pesan: cekSesi.alasan };
+  }
+
   const mentah = Object.fromEntries(formData);
   const nilai = {
     seq: String(mentah.seq ?? ""),
@@ -392,6 +423,11 @@ export async function ubahLog(
   _sebelumnya: StatusForm,
   formData: FormData
 ): Promise<StatusForm> {
+  const cekSesi = await wajibSesi(["FORENSIC", "ADMIN"]);
+  if (!cekSesi.ok) {
+    return { pesan: cekSesi.alasan };
+  }
+
   const mentah = Object.fromEntries(formData);
   const hasil = skemaLogUpdateForm.safeParse(mentah);
 
@@ -449,6 +485,11 @@ export async function ubahLog(
 }
 
 export async function hapusLog(robotId: string, logId: number): Promise<void> {
+  const cekSesi = await wajibSesi(["ADMIN"]);
+  if (!cekSesi.ok) {
+    throw new Error(cekSesi.alasan);
+  }
+
   await prisma.$transaction(async (tx) => {
     await tx.blackBoxLog.deleteMany({ where: { id: logId, robotId } });
     const latest = await tx.blackBoxLog.findFirst({

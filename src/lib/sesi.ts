@@ -1,20 +1,29 @@
 import "server-only";
 import { cookies } from "next/headers";
+import {
+  createSignedSessionToken,
+  verifySessionToken,
+  type AuthRole,
+  type SessionPayload,
+} from "@/lib/auth/session";
 
-type Sesi = { email: string; kedaluwarsa: number };
 const DELAPAN_JAM = 60 * 60 * 8;
 
-// penyimpanan sementara di memori; diganti pustaka autentikasi pada Modul 10
-const g = globalThis as unknown as { sesiTiruan?: Map<string, Sesi> };
-const penyimpanan = (g.sesiTiruan ??= new Map<string, Sesi>());
+export async function buatSesi(
+  pengguna: string | Omit<SessionPayload, "kedaluwarsa">
+) {
+  const payload: Omit<SessionPayload, "kedaluwarsa"> =
+    typeof pengguna === "string"
+      ? {
+          userId: "usr-operator-a",
+          email: pengguna,
+          name: pengguna,
+          role: "OPERATOR",
+        }
+      : pengguna;
 
-export async function buatSesi(email: string) {
-  const id = crypto.randomUUID();
-  penyimpanan.set(id, {
-    email,
-    kedaluwarsa: Date.now() + DELAPAN_JAM * 1000,
-  });
-  (await cookies()).set("sesi", id, {
+  const token = createSignedSessionToken(payload, DELAPAN_JAM * 1000);
+  (await cookies()).set("sesi", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -23,17 +32,29 @@ export async function buatSesi(email: string) {
   });
 }
 
-export async function bacaSesi() {
-  const id = (await cookies()).get("sesi")?.value;
-  const sesi = id ? penyimpanan.get(id) : undefined;
-  if (!sesi || sesi.kedaluwarsa < Date.now()) return null;
-  return sesi;
+export async function bacaSesi(): Promise<SessionPayload | null> {
+  const token = (await cookies()).get("sesi")?.value;
+  return verifySessionToken(token);
+}
+
+export async function wajibSesi(
+  allowedRoles?: AuthRole[]
+): Promise<{ ok: true; sesi: SessionPayload } | { ok: false; alasan: string }> {
+  const sesi = await bacaSesi();
+  if (!sesi) {
+    return { ok: false, alasan: "Autentikasi diperlukan. Silakan masuk terlebih dahulu." };
+  }
+  if (allowedRoles && !allowedRoles.includes(sesi.role)) {
+    return {
+      ok: false,
+      alasan: `Akses ditolak: peran ${sesi.role} tidak diizinkan untuk aksi ini.`,
+    };
+  }
+  return { ok: true, sesi };
 }
 
 export async function hapusSesi() {
   const toko = await cookies();
-  const id = toko.get("sesi")?.value;
-  if (id) penyimpanan.delete(id);
   toko.delete("sesi");
 }
 

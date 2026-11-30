@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requireApiAuth } from "@/lib/auth/session";
 import {
   generateAndStoreKeyPair,
   handleKeyCompromise,
@@ -91,6 +92,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const auth = requireApiAuth(req, { allowedRoles: ["FORENSIC", "ADMIN"] });
+  if (!auth.ok) return auth.response;
+
   const { pathname } = new URL(req.url);
   const parsed = await parseJsonBody(req, pathname);
   if (!parsed.ok) {

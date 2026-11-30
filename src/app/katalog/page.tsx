@@ -3,6 +3,7 @@ import { getRobotsAsync, ambilDaftarItem } from '../../lib/data';
 import { Bot, Battery, MapPin, Gauge, Package, ArrowRight, Plus, Layers } from 'lucide-react';
 import Link from 'next/link';
 import FormRobot from '../../components/FormRobot';
+import { WarehouseEnvironmentWidget } from '../../components/fleet/WarehouseEnvironmentWidget';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,6 +72,9 @@ export default async function KatalogPage() {
           Tambah Item
         </Link>
       </div>
+
+      {/* Integrasi Eksternal: Cuaca & Kualitas Udara Gudang (Open-Meteo API) */}
+      <WarehouseEnvironmentWidget />
 
       {/* Ringkasan Statistik (Server-rendered) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
