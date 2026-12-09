@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "Modul 9 - Robot Fleet Black Box & Inventory API (v1)",
+    "_postman_id": "9a7d5e10-9c44-4b11-8f22-105224052009",
+    "description": "Koleksi Postman untuk pengujian endpoint RESTful API v1, autentikasi Bearer/Cookie, integrasi cuaca Open-Meteo, dan revalidasi cache katalog (Modul 9 PAW - Alwisyah Putra / 105224052).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "itemId", "value": "1" },
+    { "key": "robotId", "value": "AGV-01" }
+  ],
+  "item": [
+    {
+      "name": "01. Auth - Login Operator (Simpan Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login status 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "if (json?.data?.token) { pm.collectionVariables.set('token', json.data.token); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"operator-a@fleet.local\",\n  \"kataSandi\": \"ISI_DARI_ENV_LOCAL\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "02. Environment - GET Cuaca Kampus (Open-Meteo)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 atau 503 Problem Details', () => pm.expect([200, 503]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/cuaca"
+      }
+    },
+    {
+      "name": "03. Items - GET Daftar Item Katalog",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/items?halaman=1&batas=10"
+      }
+    },
+    {
+      "name": "04. Items - POST Item Baru (201 + Location)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"judul\": \"Sensor Kalibrasi Postman\",\n  \"kategori\": \"lingkungan\",\n  \"deskripsi\": \"Perangkat uji integrasi API Modul 9 via Postman\",\n  \"tersedia\": true\n}"
+        },
+        "url": "{{baseUrl}}/items"
+      }
+    },
+    {
+      "name": "05. Items - GET Detail Item by ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/items/{{itemId}}"
+      }
+    },
+    {
+      "name": "06. Items - PATCH Item by ID (Trigger revalidateTag)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tersedia\": true\n}"
+        },
+        "url": "{{baseUrl}}/items/{{itemId}}"
+      }
+    },
+    {
+      "name": "07. Items - DELETE Item by ID (Admin)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/items/{{itemId}}"
+      }
+    },
+    {
+      "name": "08. Robots - GET Daftar Armada & Logs",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/robots/{{robotId}}"
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 import { createHmac } from "node:crypto";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   skemaItem,
@@ -97,6 +97,7 @@ export async function simpanItem(
   }
 
   // 5. Revalidasi cache & Pengalihan rute (di luar blok try-catch)
+  revalidateTag("item", "max");
   revalidatePath("/katalog");
   redirect(`/katalog/${id}`);
 }
@@ -144,6 +145,7 @@ export async function ubahItem(
     return { pesan: "Gagal memperbarui item." };
   }
 
+  revalidateTag("item", "max");
   revalidatePath("/katalog");
   revalidatePath(`/katalog/${id}`);
   return { pesan: "Perubahan item berhasil disimpan ke PostgreSQL." };
@@ -159,12 +161,14 @@ export async function hapusItem(id: number): Promise<void> {
     await prisma.item.delete({ where: { id } });
   } catch (e) {
     if (isPrismaErrorCode(e, "P2025")) {
+      revalidateTag("item", "max");
       revalidatePath("/katalog");
       redirect("/katalog");
     }
     throw e;
   }
 
+  revalidateTag("item", "max");
   revalidatePath("/katalog");
   redirect("/katalog");
 }
@@ -221,6 +225,7 @@ export async function tambahRobot(
     return { pesan: "Gagal mendaftarkan unit robot ke PostgreSQL.", nilai };
   }
 
+  revalidateTag("robot", "max");
   revalidatePath("/katalog");
   redirect(`/katalog/${createdId}`);
 }
@@ -261,6 +266,7 @@ export async function ubahRobot(
     return { pesan: "Gagal memperbarui data unit robot." };
   }
 
+  revalidateTag("robot", "max");
   revalidatePath("/katalog");
   revalidatePath(`/katalog/${id}`);
   return { pesan: "Data unit robot berhasil diperbarui di PostgreSQL." };
@@ -306,6 +312,7 @@ export async function hapusRobot(
     return { pesan: "Gagal menghapus unit robot." };
   }
 
+  revalidateTag("robot", "max");
   revalidatePath("/katalog");
   redirect("/katalog");
 }
@@ -412,6 +419,7 @@ export async function tambahLog(
     return { pesan: "Gagal menyimpan log Black Box ke PostgreSQL.", nilai };
   }
 
+  revalidateTag("robot", "max");
   revalidatePath(`/katalog/${robotId}`);
   revalidatePath("/katalog");
   return { pesan: `Entri log Seq #${hasil.data.seq} berhasil disimpan & ditandatangani HMAC-SHA256.` };
@@ -480,6 +488,7 @@ export async function ubahLog(
     return { pesan: "Gagal memperbarui entri log." };
   }
 
+  revalidateTag("robot", "max");
   revalidatePath(`/katalog/${robotId}`);
   return { pesan: "Entri log berhasil diperbarui di PostgreSQL." };
 }
@@ -507,6 +516,7 @@ export async function hapusLog(robotId: string, logId: number): Promise<void> {
     });
   });
 
+  revalidateTag("robot", "max");
   revalidatePath(`/katalog/${robotId}`);
   revalidatePath("/katalog");
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import FormItem from "@/components/FormItem";
@@ -6,7 +7,7 @@ import { keluar } from "@/app/masuk/actions";
 
 export const metadata: Metadata = { title: "Tambah Item | Robot Fleet Black Box" };
 
-export default async function HalamanTambahItem() {
+async function KontenTambahItem() {
   const sesi = await bacaSesi();
   if (!sesi) redirect("/masuk");
 
@@ -33,3 +34,16 @@ export default async function HalamanTambahItem() {
   );
 }
 
+export default function HalamanTambahItem() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl p-6 text-sm text-slate-400 animate-pulse">
+          Memeriksa sesi pengguna…
+        </div>
+      }
+    >
+      <KontenTambahItem />
+    </Suspense>
+  );
+}

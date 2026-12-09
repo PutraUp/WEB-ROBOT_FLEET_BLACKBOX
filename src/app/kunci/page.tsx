@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: "Kunci Publik & Key Vault | Robot Fleet Black Box",
 };
 
-export default async function KunciPublikPage() {
+async function KontenKunciPublik() {
   const sesi = await bacaSesi();
   if (!sesi) {
     redirect("/masuk");
@@ -32,4 +33,18 @@ export default async function KunciPublikPage() {
   }
 
   return <PublicKeyVaultStudio />;
+}
+
+export default function KunciPublikPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 text-sm text-slate-400 animate-pulse">
+          Memverifikasi otorisasi Key Vault…
+        </div>
+      }
+    >
+      <KontenKunciPublik />
+    </Suspense>
+  );
 }

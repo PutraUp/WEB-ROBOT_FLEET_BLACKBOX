@@ -1,20 +1,12 @@
-import { Loader2, Hash } from 'lucide-react';
-
-/**
- * loading.tsx untuk segmen /katalog/[id].
- * Ditampilkan saat halaman detail robot sedang dimuat.
- */
-export default function RobotDetailLoading() {
+export default function KatalogDetailLoading() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
-      <div className="relative">
-        <Hash className="w-10 h-10 text-cyan-400/30" />
-        <Loader2 className="w-6 h-6 text-cyan-400 animate-spin absolute -top-1 -right-1" />
+    <main aria-busy="true" className="space-y-6 max-w-4xl mx-auto animate-pulse">
+      <span className="sr-only">Memuat detail katalog…</span>
+      <div className="h-5 w-48 rounded bg-slate-800" />
+      <div className="h-64 rounded-xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+        <div className="h-7 w-64 rounded bg-slate-800" />
+        <div className="h-24 w-full rounded bg-slate-800/70" />
       </div>
-      <div className="text-center">
-        <p className="text-sm font-semibold text-white">Memuat Detail Robot...</p>
-        <p className="text-xs text-slate-400 mt-1">Mengambil spesifikasi dan log rantai hash</p>
-      </div>
-    </div>
+    </main>
   );
 }

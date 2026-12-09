@@ -1,11 +1,10 @@
-import React from 'react';
-import { getRobotsAsync, ambilDaftarItem } from '../../lib/data';
+import React, { Suspense } from 'react';
+import { daftarKatalogPublik } from '../../lib/layanan/katalog';
 import { Bot, Battery, MapPin, Gauge, Package, ArrowRight, Plus, Layers } from 'lucide-react';
 import Link from 'next/link';
 import FormRobot from '../../components/FormRobot';
+import KartuCuaca from '../../components/KartuCuaca';
 import { WarehouseEnvironmentWidget } from '../../components/fleet/WarehouseEnvironmentWidget';
-
-export const dynamic = 'force-dynamic';
 
 // ─── Komponen Badge Status (Server Component murni, tanpa state) ─────
 function StatusBadge({ status }: { status: string }) {
@@ -40,9 +39,11 @@ function StatusBadge({ status }: { status: string }) {
  * ke bundle JavaScript klien.
  */
 export default async function KatalogPage() {
-  // Akses data persisten langsung dari PostgreSQL via Prisma ORM
-  const robots = await getRobotsAsync();
-  const items = await ambilDaftarItem();
+  // Ambil data bersama yang di-cache via Next.js Cache Components ("use cache")
+  const { robots, items, diambilPada } = await daftarKatalogPublik();
+  const waktuPengambilan = new Date(diambilPada).toLocaleTimeString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+  });
 
   const totalRobots = robots.length;
   const activeRobots = robots.filter(r => r.status === 'ACTIVE').length;
@@ -63,6 +64,9 @@ export default async function KatalogPage() {
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
             Registrasi dan spesifikasi teknis seluruh unit robot logistik dan inventaris item
           </p>
+          <p className="text-xs text-cyan-300/90 mt-1 font-mono">
+            Data diambil pukul {waktuPengambilan} WIB
+          </p>
         </div>
         <Link
           href="/katalog/tambah"
@@ -72,6 +76,17 @@ export default async function KatalogPage() {
           Tambah Item
         </Link>
       </div>
+
+      {/* Kondisi Sebagian (Streaming SSR): Kartu Suhu Eksternal di dalam <Suspense> */}
+      <Suspense
+        fallback={
+          <p className="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-xs text-slate-400 animate-pulse">
+            Memuat suhu kampus…
+          </p>
+        }
+      >
+        <KartuCuaca />
+      </Suspense>
 
       {/* Integrasi Eksternal: Cuaca & Kualitas Udara Gudang (Open-Meteo API) */}
       <WarehouseEnvironmentWidget />
@@ -225,11 +240,10 @@ export default async function KatalogPage() {
                   Item #{item.id}
                 </span>
                 <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                    item.tersedia
+                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${item.tersedia
                       ? "bg-emerald-950/70 text-emerald-400 border border-emerald-700/50"
                       : "bg-slate-800 text-slate-400 border border-slate-700"
-                  }`}
+                    }`}
                 >
                   {item.tersedia ? "Tersedia" : "Tidak Tersedia"}
                 </span>

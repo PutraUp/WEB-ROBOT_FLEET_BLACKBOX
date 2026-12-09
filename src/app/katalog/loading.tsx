@@ -1,20 +1,47 @@
-import { Loader2, Bot } from 'lucide-react';
-
-/**
- * loading.tsx untuk segmen /katalog.
- * Ditampilkan saat halaman katalog robot sedang dimuat.
- */
 export default function KatalogLoading() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
-      <div className="relative">
-        <Bot className="w-10 h-10 text-cyan-400/30" />
-        <Loader2 className="w-6 h-6 text-cyan-400 animate-spin absolute -top-1 -right-1" />
+    <main aria-busy="true" className="space-y-6">
+      <span className="sr-only">Memuat katalog…</span>
+
+      {/* Skeleton header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-pulse">
+        <div className="space-y-2">
+          <div className="h-7 w-72 rounded bg-slate-800" />
+          <div className="h-4 w-96 max-w-full rounded bg-slate-800/70" />
+        </div>
+        <div className="h-9 w-32 rounded-lg bg-slate-800" />
       </div>
-      <div className="text-center">
-        <p className="text-sm font-semibold text-white">Memuat Katalog Robot...</p>
-        <p className="text-xs text-slate-400 mt-1">Mengambil data spesifikasi armada AGV</p>
+
+      {/* Skeleton kartu cuaca */}
+      <div className="h-12 w-full rounded-xl bg-slate-900 border border-slate-800 animate-pulse" />
+
+      {/* Skeleton ringkasan KPI */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 animate-pulse">
+        {[1, 2, 3, 4].map((idx) => (
+          <div
+            key={idx}
+            className="h-24 rounded-xl bg-slate-900 border border-slate-800 p-4 space-y-2"
+          >
+            <div className="h-3 w-20 rounded bg-slate-800" />
+            <div className="h-7 w-16 rounded bg-slate-800" />
+          </div>
+        ))}
       </div>
-    </div>
+
+      {/* Skeleton grid kartu armada & item */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
+        {[1, 2, 3, 4, 5, 6].map((idx) => (
+          <div
+            key={idx}
+            className="h-48 rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-3"
+          >
+            <div className="h-4 w-24 rounded bg-slate-800" />
+            <div className="h-5 w-44 rounded bg-slate-800" />
+            <div className="h-10 w-full rounded bg-slate-800/70" />
+            <div className="h-4 w-28 rounded bg-slate-800" />
+          </div>
+        ))}
+      </div>
+    </main>
   );
 }

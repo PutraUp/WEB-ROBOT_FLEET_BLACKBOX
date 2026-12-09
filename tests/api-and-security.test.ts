@@ -1,5 +1,12 @@
-import "dotenv/config";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({
+  revalidateTag: vi.fn(),
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+}));
+
 import { prisma } from "@/lib/prisma";
 import { createSignedSessionToken, verifySessionToken } from "@/lib/auth/session";
 import { GET as getRobots, POST as postRobots } from "@/app/api/v1/robots/route";
@@ -94,8 +101,36 @@ describe("Milestone 3 (v0.3) — REST API, Integrasi Eksternal, Autentikasi, RBA
       role: "ADMIN",
     });
 
-    // Pastikan sisa data uji sebelumnya bersih
+    // Pastikan robot AGV-01 dengan 1 BlackBoxLog tersedia pada DB uji produk_test (untuk uji 409 & logs)
     await prisma.robot.deleteMany({ where: { id: TEST_ROBOT_ID } });
+    await prisma.blackBoxLog.deleteMany({ where: { robotId: "AGV-01" } });
+    await prisma.robot.upsert({
+      where: { id: "AGV-01" },
+      update: { totalLogsCount: 1 },
+      create: {
+        id: "AGV-01",
+        name: "Titan-Alpha",
+        model: "Forklift AGV-500",
+        status: "ACTIVE",
+        battery: 88,
+        zone: "Zone A - Storage Rack",
+        speed: 1.4,
+        hmacKey: "test-agv01-hmac-key-0001",
+        currentTask: "Pallet Transfer",
+        payloadWeight: 350,
+        checkpointHead: "a".repeat(64),
+        totalLogsCount: 1,
+      },
+    });
+    await prisma.blackBoxLog.create({
+      data: {
+        robotId: "AGV-01",
+        seq: 1,
+        prevMac: "0".repeat(64),
+        payload: { x: 10, y: 20, speed: 1.2, battery: 88, status: "ACTIVE", task: "Test Log" },
+        mac: `mac-agv01-${Date.now()}`,
+      },
+    });
   });
 
   afterEach(() => {

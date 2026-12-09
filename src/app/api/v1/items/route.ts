@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { skemaItemPost, skemaQueryItem } from "@/lib/skema";
 import { requireApiAuth } from "@/lib/auth/session";
@@ -71,6 +72,8 @@ export async function POST(req: Request) {
     const created = await prisma.item.create({
       data: hasil.data,
     });
+
+    revalidateTag("item", "max");
 
     return Response.json(
       { data: created },

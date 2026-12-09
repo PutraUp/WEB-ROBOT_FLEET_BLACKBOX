@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import {
   getRobotByIdAsync,
@@ -23,8 +23,7 @@ import {
 import Link from 'next/link';
 import RobotDetailCrud from '../../../components/RobotDetailCrud';
 import ItemDetailCrud from '../../../components/ItemDetailCrud';
-
-export const dynamic = 'force-dynamic';
+import KatalogDetailLoading from './loading';
 
 /**
  * generateStaticParams — Membuat daftar parameter statis untuk pre-rendering.
@@ -39,11 +38,21 @@ export function generateStaticParams() {
 
 /**
  * Halaman Detail Robot & Item — Server Component dengan Dynamic Route.
- *
- * `params` didefinisikan sebagai `Promise` sesuai standar Next.js 15 terbaru.
- * Mendukung item numerik (Modul 5) dan robot AGV (Modul 4).
+ * Dibungkus <Suspense> agar kompatibel dengan Cache Components Next.js 16.
  */
-export default async function RobotDetailPage({
+export default function RobotDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<KatalogDetailLoading />}>
+      <RobotDetailKonten params={params} />
+    </Suspense>
+  );
+}
+
+async function RobotDetailKonten({
   params,
 }: {
   params: Promise<{ id: string }>;

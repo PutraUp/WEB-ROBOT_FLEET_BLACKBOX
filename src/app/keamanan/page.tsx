@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: "Security Monitoring & IR (sec-0.3) | Robot Fleet Black Box",
 };
 
-export default async function KeamananPage() {
+async function KontenKeamanan() {
   const sesi = await bacaSesi();
   if (!sesi) {
     redirect("/masuk");
@@ -32,4 +33,18 @@ export default async function KeamananPage() {
   }
 
   return <SecuritySocStudio />;
+}
+
+export default function KeamananPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 text-sm text-slate-400 animate-pulse">
+          Memverifikasi otorisasi konsol SOC…
+        </div>
+      }
+    >
+      <KontenKeamanan />
+    </Suspense>
+  );
 }

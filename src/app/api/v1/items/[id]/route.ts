@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { skemaItemPatch } from "@/lib/skema";
 import { requireApiAuth } from "@/lib/auth/session";
@@ -68,6 +69,8 @@ export async function PATCH(
       data: hasil.data,
     });
 
+    revalidateTag("item", "max");
+
     return Response.json({ data: updated });
   } catch (err) {
     if (isPrismaErrorCode(err, "P2025")) {
@@ -99,6 +102,8 @@ export async function DELETE(
     await prisma.item.delete({
       where: { id: cekId.id },
     });
+
+    revalidateTag("item", "max");
 
     return new Response(null, { status: 204 });
   } catch (err) {

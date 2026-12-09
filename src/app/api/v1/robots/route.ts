@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { skemaQueryRobot, skemaRobotPost } from "@/lib/skema";
 import { requireApiAuth } from "@/lib/auth/session";
@@ -90,6 +91,8 @@ export async function POST(req: Request) {
       data: hasil.data,
       select: ROBOT_PUBLIC_SELECT,
     });
+
+    revalidateTag("robot", "max");
 
     return Response.json(
       { data: created },
