@@ -6,6 +6,14 @@ vi.mock("next/cache", () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(async () => ({
+    id: "usr-admin-01",
+    email: "admin@fleet.local",
+    name: "Administrator Sistem",
+    peran: "ADMIN" as const,
+  })),
+}));
 
 import { prisma } from "@/lib/prisma";
 import { createSignedSessionToken, verifySessionToken } from "@/lib/auth/session";
@@ -515,15 +523,15 @@ describe("Milestone 3 (v0.3) — REST API, Integrasi Eksternal, Autentikasi, RBA
       );
       expect(opCrypto.status).toBe(403);
 
-      // OPERATOR mencoba DELETE item (khusus ADMIN)
-      const opDeleteItem = await deleteItem(
-        makeReq("http://localhost:3000/api/v1/items/1", {
+      // OPERATOR mencoba DELETE robot (khusus ADMIN)
+      const opDeleteRobot = await deleteRobot(
+        makeReq("http://localhost:3000/api/v1/robots/AGV-01", {
           method: "DELETE",
           token: tokenOperatorA,
         }),
-        { params: Promise.resolve({ id: "1" }) }
+        { params: Promise.resolve({ id: "AGV-01" }) }
       );
-      expect(opDeleteItem.status).toBe(403);
+      expect(opDeleteRobot.status).toBe(403);
 
       // FORENSIC mencoba membuat item inventaris (khusus OPERATOR / ADMIN)
       const forPostItem = await postItems(

@@ -65,10 +65,11 @@ Aplikasi mengimplementasikan *Role-Based Access Control* (RBAC) dengan 3 peran p
 
 ## 🛠️ 3. Teknologi yang Digunakan
 
-* **Framework:** [Next.js 15 (App Router)](https://nextjs.org/) (Server Components, Client Components, Server Actions)
+* **Framework:** [Next.js 16.5 (App Router & Cache Components)](https://nextjs.org/) (Server Components, Client Components, Server Actions, Proxy)
 * **Frontend Library:** [React 19](https://react.dev/) (Hooks, `useActionState`, Error Boundaries)
 * **Bahasa:** [TypeScript 5](https://www.typescriptlang.org/) (Strict type checking)
 * **Basis Data & ORM:** [PostgreSQL 18](https://www.postgresql.org/) & [Prisma ORM 7](https://www.prisma.io/) (`@prisma/adapter-pg`)
+* **Autentikasi & Otorisasi:** `better-auth@1.7.30` (Email & Password `scrypt`, sesi database, RBAC & kontrol kepemilikan)
 * **Validasi Sisi Server:** [Zod 4](https://zod.dev/)
 * **Styling & Desain:** [Tailwind CSS 3.4](https://tailwindcss.com/) (Utility-first CSS, dark industrial cyber theme)
 * **Ikonografi:** [Lucide React](https://lucide.dev/) (Cyber security & industrial icons)

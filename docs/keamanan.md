@@ -29,7 +29,18 @@ Sistem menerapkan 3 peran dengan prinsip *least privilege*:
 | **`FORENSIC`** | `forensic@fleet.local` | Membaca rantai `BlackBoxLog`, mengakses `/kunci` (Ed25519 Key Vault), mengakses `/keamanan` (SIEM & IR), mengelola kunci & skenario keamanan, melihat daftar insiden investigasi | Ditolak `403` untuk membuat/mengubah/menghapus inventaris item/robot dan tidak dapat mengubah laporan insiden milik operator lain |
 | **`ADMIN`** | `admin@fleet.local` | Akses penuh lintas operasional, penghapusan resource (`DELETE`), manajemen kunci Ed25519, SIEM SOC, serta tata kelola seluruh `IncidentRecord` | Penghapusan `Robot` yang masih memiliki `BlackBoxLog` tetap ditolak `409 Conflict` (`onDelete: Restrict`) |
 
-### Matriks Kontrol Akses Rute, API, dan Server Actions
+### Matriks Akses Modul 10 (Better Auth 1.x & Kepemilikan `Item.pemilikId`)
+
+| Izin (`resource:aksi`) | Tamu | `PENGGUNA` | `ADMIN` | Penegakan di Server |
+| :--- | :---: | :---: | :---: | :--- |
+| `item:baca-publik` (`GET /api/v1/items`, `/katalog`) | Ya | Ya | Ya | Kueri katalog publik non-sensitif (`daftarKatalogPublik`) |
+| `item:buat` (`buatItem` di `/dasbor`) | `401` / Redirect | Ya | Ya | `ambilSesi()` + `boleh(p, "item:buat")` + `pemilikId: p.id` |
+| `item:hapus-milik` (`hapusItem`, `DELETE /api/v1/items/[id]`) | `401` | Ya (milik sendiri) / `404` (milik lain) | Ya (`204`) | `ambilSesi()` + `hapusItemMilik(p, id)` (`cakupanItem(p)`) |
+| `item:kelola-semua` (`cakupanItem(p)` = `{}`) | `401` | `404` / `"Item tidak ditemukan."` | Ya | `boleh(p, "item:kelola-semua")` |
+| `pengguna:lihat` (`GET /api/v1/pengguna`) | `401` | `403` | Ya (`200`) | `ambilSesi()` + `boleh(p, "pengguna:lihat")` |
+| `pengguna:ubah-peran` (`prisma/jadikan-admin.ts`, `role` signup `input: false`) | Ditolak | Ditolak (`role` dipaksa `"PENGGUNA"`) | Skrip CLI server | Better Auth `additionalFields.role.input: false` + skrip DB |
+
+### Matriks Kontrol Akses Rute, API, dan Server Actions (Keseluruhan Produk)
 
 | Target / Endpoint / Action | Tanpa Sesi | `OPERATOR` | `FORENSIC` | `ADMIN` |
 | :--- | :---: | :---: | :---: | :---: |

@@ -1,7 +1,9 @@
 import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { skemaItemPatch } from "@/lib/skema";
-import { requireApiAuth } from "@/lib/auth/session";
+import { ambilSesi } from "@/lib/dal";
+import { unauthorizedProblem } from "@/lib/auth/session";
+import { hapusItemMilik, ubahItemMilik } from "@/lib/layanan/item";
 import {
   conflictProblem,
   internalServerProblem,
@@ -43,10 +45,12 @@ export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = requireApiAuth(req, { allowedRoles: ["OPERATOR", "ADMIN"] });
-  if (!auth.ok) return auth.response;
-
   const { pathname } = new URL(req.url);
+  const p = await ambilSesi();
+  if (!p) {
+    return unauthorizedProblem(pathname);
+  }
+
   const { id: rawId } = await context.params;
   const cekId = parsePositiveIntId(rawId, pathname);
   if (!cekId.ok) {
@@ -64,18 +68,19 @@ export async function PATCH(
   }
 
   try {
-    const updated = await prisma.item.update({
+    const diperbarui = await ubahItemMilik(p, cekId.id, hasil.data);
+    if (!diperbarui) {
+      return notFoundProblem(`Item dengan id ${cekId.id} tidak ditemukan.`, pathname);
+    }
+
+    const updated = await prisma.item.findUnique({
       where: { id: cekId.id },
-      data: hasil.data,
     });
 
     revalidateTag("item", "max");
 
     return Response.json({ data: updated });
   } catch (err) {
-    if (isPrismaErrorCode(err, "P2025")) {
-      return notFoundProblem(`Item dengan id ${cekId.id} tidak ditemukan.`, pathname);
-    }
     if (isPrismaErrorCode(err, "P2002")) {
       return conflictProblem("Judul item baru sudah digunakan oleh item lain.", pathname);
     }
@@ -88,10 +93,12 @@ export async function DELETE(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = requireApiAuth(req, { allowedRoles: ["ADMIN"] });
-  if (!auth.ok) return auth.response;
-
   const { pathname } = new URL(req.url);
+  const p = await ambilSesi();
+  if (!p) {
+    return unauthorizedProblem(pathname);
+  }
+
   const { id: rawId } = await context.params;
   const cekId = parsePositiveIntId(rawId, pathname);
   if (!cekId.ok) {
@@ -99,17 +106,15 @@ export async function DELETE(
   }
 
   try {
-    await prisma.item.delete({
-      where: { id: cekId.id },
-    });
+    const terhapus = await hapusItemMilik(p, cekId.id);
+    if (!terhapus) {
+      return notFoundProblem(`Item dengan id ${cekId.id} tidak ditemukan.`, pathname);
+    }
 
     revalidateTag("item", "max");
 
     return new Response(null, { status: 204 });
   } catch (err) {
-    if (isPrismaErrorCode(err, "P2025")) {
-      return notFoundProblem(`Item dengan id ${cekId.id} tidak ditemukan.`, pathname);
-    }
     if (isPrismaErrorCode(err, "P2003")) {
       return conflictProblem(
         `Item dengan id ${cekId.id} masih dirujuk oleh data lain.`,

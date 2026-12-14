@@ -9,20 +9,25 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─── 1. Model Item Katalog (Modul 5) ───────────────────────────
+// ─── 1. Model Item Katalog (Modul 5 & 10) ──────────────────────
+
 model Item {
   id        Int      @id @default(autoincrement())
   judul     String   @unique
-  kategori  String   // energi | lingkungan | kampus
+  kategori  String // energi | lingkungan | kampus
   deskripsi String   @db.Text
   tersedia  Boolean  @default(false)
+  pemilikId String?
+  pemilik   User?    @relation(fields: [pemilikId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([pemilikId])
   @@map("items")
 }
 
 // ─── 2. Model Armada Robot AGV (Modul 4 & 6) ───────────────────
+
 model Robot {
   id             String        @id // contoh: "AGV-01"
   name           String
@@ -35,7 +40,7 @@ model Robot {
   hmacKey        String        @unique // Kunci simetris unik per unit robot
   currentTask    String        @default("Menunggu Penugasan")
   payloadWeight  Float         @default(0.0)
-  checkpointHead String?       // MAC entri terakhir
+  checkpointHead String? // MAC entri terakhir
   totalLogsCount Int           @default(0)
   logs           BlackBoxLog[] // Relasi 1:N ke log rantai hash
   createdAt      DateTime      @default(now())
@@ -45,29 +50,32 @@ model Robot {
 }
 
 // ─── 3. Model Log Rantai Forensik Kriptografi (Modul 6) ────────
+
 model BlackBoxLog {
   id        Int      @id @default(autoincrement())
   robotId   String   @map("robot_id")
   robot     Robot    @relation(fields: [robotId], references: [id], onDelete: Restrict)
-  seq       Int      // Nomor urut sekuensial (1, 2, 3...)
+  seq       Int // Nomor urut sekuensial (1, 2, 3...)
   ts        DateTime @default(now())
   prevMac   String   @map("prev_mac") // Hash entri sebelumnya
-  payload   Json     // Telemetri: {x, y, speed, battery, status, sensorAlert, ...}
+  payload   Json // Telemetri: {x, y, speed, battery, status, sensorAlert, ...}
   mac       String   @unique // HMAC-SHA256 digest unik
   createdAt DateTime @default(now())
 
-  @@unique([robotId, seq]) // Setiap robot tidak boleh memiliki nomor sekuens ganda
+  // Setiap robot tidak boleh memiliki nomor sekuens ganda
+  @@unique([robotId, seq])
   @@map("black_box_logs")
 }
 
 // ─── 4. Model Rekaman Insiden Forensik ─────────────────────────
+
 model IncidentRecord {
   id               String   @id @default(uuid())
   robotId          String   @map("robot_id")
   title            String
   description      String   @db.Text
-  severity         String   // LOW, MEDIUM, HIGH, CRITICAL
-  anomalyType      String   // COLLISION, SENSOR_TAMPERING, etc.
+  severity         String // LOW, MEDIUM, HIGH, CRITICAL
+  anomalyType      String // COLLISION, SENSOR_TAMPERING, etc.
   status           String   @default("OPEN") // OPEN, INVESTIGATING, RESOLVED, TAMPER_DETECTED
   investigatorName String   @default("Sistem Otomatis")
   notes            String?  @db.Text
@@ -78,14 +86,82 @@ model IncidentRecord {
 }
 
 // ─── 5. Model Jejak Audit Sistem (Audit Trail) ──────────────────
+
 model AuditLog {
   id        String   @id @default(uuid())
   user      String
-  role      String   // OPERATOR, FORENSIC, ADMIN
+  role      String // OPERATOR, FORENSIC, ADMIN
   action    String
   target    String
   status    String   @default("SUCCESS") // SUCCESS, WARNING, FAILED
   timestamp DateTime @default(now())
 
   @@map("audit_logs")
+}
+
+// ─── 6. Model Better Auth 1.x (Modul 10) ─────────────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  role          String?   @default("PENGGUNA")
+  sessions      Session[]
+  accounts      Account[]
+  items         Item[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
 }

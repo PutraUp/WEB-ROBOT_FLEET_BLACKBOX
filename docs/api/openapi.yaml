@@ -754,6 +754,45 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableContent'
 
+  /pengguna:
+    get:
+      tags: [Auth]
+      operationId: listPengguna
+      summary: Mengambil daftar pengguna Better Auth (khusus peran ADMIN)
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Daftar pengguna dengan DTO minimal { id, name, email, role }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, email, role]
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        email:
+                          type: string
+                          format: email
+                        role:
+                          type: string
+                          enum: [PENGGUNA, ADMIN]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /security/siem:
     get:
       tags: [Security]

@@ -5,6 +5,7 @@ import { ShieldCheck, HardHat, ShieldAlert, Cpu, Terminal, Menu, X, Bot, Info, L
 import { UserRole } from '../../types';
 import { useRouter, usePathname } from 'next/navigation';
 import { useFleet } from '../../context/FleetContext';
+import TombolKeluar from '../TombolKeluar';
 
 export interface NavbarProps {
   currentRole: UserRole;
@@ -29,6 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems = [
     { id: 'fleet', path: '/', label: 'Armada AGV', icon: Cpu },
     { id: 'katalog', path: '/katalog', label: 'Katalog', icon: Bot },
+    { id: 'dasbor', path: '/dasbor', label: 'Dasbor Item', icon: HardHat },
     { id: 'logs', path: '/logs', label: 'Black Box Logs', icon: Terminal },
     {
       id: 'forensics',
@@ -129,14 +131,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => handleNavClick('login', '/login')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600/20 text-cyan-400 border border-cyan-500/40 hover:bg-cyan-600/30 transition-colors"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Masuk (Zod)</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('masuk', '/masuk')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600/20 text-cyan-400 border border-cyan-500/40 hover:bg-cyan-600/30 transition-colors"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Masuk</span>
+                </button>
+                <TombolKeluar />
+              </div>
             )}
 
             <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg p-1">

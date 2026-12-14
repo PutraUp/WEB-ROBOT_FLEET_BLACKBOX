@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import FormItem from "@/components/FormItem";
 import { bacaSesi } from "@/lib/sesi";
-import { keluar } from "@/app/masuk/actions";
+import { keluar } from "@/app/(auth)/actions";
 
 export const metadata: Metadata = { title: "Tambah Item | Robot Fleet Black Box" };
 
