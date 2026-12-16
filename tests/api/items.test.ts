@@ -61,6 +61,39 @@ describe("API Route Handler — /api/v1/items (produk_test)", () => {
     expect(res.headers.get("content-type")).toContain("application/problem+json");
   });
 
+  it("GET /api/v1/items?q= aman terhadap payload SQL Injection dan menolak q > 50 karakter", async () => {
+    await prisma.item.create({
+      data: {
+        judul: "Item Rahasia Tidak Tersedia",
+        kategori: "energi",
+        deskripsi: "Item internal dengan tersedia false yang tidak boleh bocor lewat pencarian publik",
+        tersedia: false,
+      },
+    });
+
+    const sqliRes = await GET(
+      new Request(
+        "http://localhost:3000/api/v1/items?q=%25%27%20OR%201%3D1--%20"
+      )
+    );
+    expect(sqliRes.status).toBe(200);
+    const sqliBody = (await sqliRes.json()) as { data: unknown[] };
+    expect(sqliBody.data).toEqual([]);
+
+    const validRes = await GET(
+      new Request("http://localhost:3000/api/v1/items?q=Debu")
+    );
+    expect(validRes.status).toBe(200);
+    const validBody = (await validRes.json()) as { data: Array<{ judul: string }> };
+    expect(validBody.data.map((i) => i.judul)).toEqual(["Sensor Debu Gudang A"]);
+
+    const longRes = await GET(
+      new Request(`http://localhost:3000/api/v1/items?q=${"a".repeat(51)}`)
+    );
+    expect(longRes.status).toBe(400);
+    expect(longRes.headers.get("content-type")).toContain("application/problem+json");
+  });
+
   it("POST /api/v1/items mengembalikan 201, header Location, dan memanggil revalidateTag('item', 'max')", async () => {
     const res = await POST(
       new Request("http://localhost:3000/api/v1/items", {

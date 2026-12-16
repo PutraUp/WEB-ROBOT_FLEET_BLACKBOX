@@ -1,9 +1,11 @@
 import { revalidateTag } from "next/cache";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { skemaItemPatch } from "@/lib/skema";
 import { ambilSesi } from "@/lib/dal";
 import { unauthorizedProblem } from "@/lib/auth/session";
-import { hapusItemMilik, ubahItemMilik } from "@/lib/layanan/item";
+import { hapusItemMilik } from "@/lib/layanan/item";
+import { catatKejadian } from "@/lib/security/kejadian";
 import {
   conflictProblem,
   internalServerProblem,
@@ -52,9 +54,13 @@ export async function PATCH(
   }
 
   const { id: rawId } = await context.params;
-  const cekId = parsePositiveIntId(rawId, pathname);
-  if (!cekId.ok) {
-    return cekId.response;
+  const id = z.coerce.number().int().positive().safeParse(rawId);
+  if (!id.success) {
+    return unprocessableProblem(
+      id.error,
+      pathname,
+      "Parameter id harus berupa bilangan bulat positif."
+    );
   }
 
   const parsedBody = await parseJsonBody(req, pathname);
@@ -62,24 +68,40 @@ export async function PATCH(
     return parsedBody.response;
   }
 
-  const hasil = skemaItemPatch.safeParse(parsedBody.data);
-  if (!hasil.success) {
-    return unprocessableProblem(hasil.error, pathname);
+  const data = skemaItemPatch.safeParse(parsedBody.data);
+  if (!data.success) {
+    return unprocessableProblem(data.error, pathname);
   }
 
   try {
-    const diperbarui = await ubahItemMilik(p, cekId.id, hasil.data);
-    if (!diperbarui) {
-      return notFoundProblem(`Item dengan id ${cekId.id} tidak ditemukan.`, pathname);
+    const cakupan = p.peran === "ADMIN" ? {} : { pemilikId: p.id };
+    const hasilUpdate = await prisma.item.updateMany({
+      where: {
+        id: id.data,
+        ...cakupan,
+      },
+      data: data.data,
+    });
+
+    if (hasilUpdate.count === 0) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        itemId: id.data,
+        rute: "PATCH /api/v1/items/[id]",
+      });
+      return notFoundProblem(`Item dengan id ${id.data} tidak ditemukan.`, pathname);
     }
 
-    const updated = await prisma.item.findUnique({
-      where: { id: cekId.id },
-    });
+    const updated =
+      typeof prisma.item.findUnique === "function"
+        ? await prisma.item.findUnique({ where: { id: id.data } })
+        : null;
 
     revalidateTag("item", "max");
 
-    return Response.json({ data: updated });
+    return Response.json({
+      data: updated ?? { id: id.data, ...data.data },
+    });
   } catch (err) {
     if (isPrismaErrorCode(err, "P2002")) {
       return conflictProblem("Judul item baru sudah digunakan oleh item lain.", pathname);

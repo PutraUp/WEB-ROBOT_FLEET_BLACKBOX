@@ -16,6 +16,7 @@ dist-ssr
 .env.test
 .runtime-keystore.local.json
 .runtime-siem-logs.local.json
+.lab/
 security/backups/
 security/secrets/
 security/certs/

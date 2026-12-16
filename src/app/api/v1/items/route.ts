@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { skemaItemPost, skemaQueryItem } from "@/lib/skema";
 import { requireApiAuth } from "@/lib/auth/session";
+import { cariItemPublik } from "@/lib/dal/item";
 import {
   badRequestProblem,
   conflictProblem,
@@ -21,7 +22,26 @@ export async function GET(req: Request) {
     return badRequestProblem(pesan || "Parameter query tidak valid.", pathname);
   }
 
-  const { halaman, batas, kategori, tersedia } = queryHasil.data;
+  const { q, halaman, batas, kategori, tersedia } = queryHasil.data;
+
+  if (q !== undefined && q.length > 0) {
+    try {
+      const data = await cariItemPublik(q);
+      return Response.json({
+        data,
+        meta: {
+          halaman: 1,
+          batas: 50,
+          total: data.length,
+          totalHalaman: data.length > 0 ? 1 : 0,
+        },
+      });
+    } catch (err) {
+      console.error("GET /api/v1/items?q= gagal:", err);
+      return internalServerProblem(pathname);
+    }
+  }
+
   const where: Prisma.ItemWhereInput = {
     ...(kategori ? { kategori } : {}),
     ...(typeof tersedia === "boolean" ? { tersedia } : {}),

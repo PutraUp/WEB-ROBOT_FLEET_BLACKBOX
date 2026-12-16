@@ -1,0 +1,9 @@
+﻿HTTP/1.1 404 Not Found
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+content-type: application/problem+json; charset=utf-8
+Date: Tue, 15 Dec 2026 09:30:29 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"type":"https://robot-fleet.local/problems/not-found","title":"Resource tidak ditemukan","status":404,"detail":"Item dengan id 16 tidak ditemukan.","instance":"/api/v1/items/16"}

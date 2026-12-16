@@ -74,13 +74,22 @@ export const skemaItemPost = z.object({
 });
 
 export const skemaItemPatch = z
-  .object(itemFields)
-  .partial()
+  .strictObject({
+    judul: itemFields.judul.optional(),
+    kategori: itemFields.kategori.optional(),
+    deskripsi: itemFields.deskripsi.optional(),
+    tersedia: itemFields.tersedia.optional(),
+  })
   .refine((data) => Object.keys(data).length > 0, {
     message: "Body PATCH tidak boleh kosong; sertakan minimal satu field yang valid",
   });
 
 export const skemaQueryItem = z.object({
+  q: z
+    .string({ error: "Parameter q harus berupa teks" })
+    .trim()
+    .max(50, "Parameter pencarian q maksimal 50 karakter")
+    .optional(),
   halaman: z.coerce
     .number({ error: "Parameter halaman harus berupa angka" })
     .int("Parameter halaman harus bilangan bulat")
