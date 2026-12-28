@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { skemaItemPatch } from "@/lib/skema";
 import { ambilSesi } from "@/lib/dal";
 import { unauthorizedProblem } from "@/lib/auth/session";
-import { hapusItemMilik } from "@/lib/layanan/item";
+import { hapusItemMilik, cariItemMilik } from "@/lib/layanan/item";
 import { catatKejadian } from "@/lib/security/kejadian";
 import {
   conflictProblem,
@@ -21,6 +21,11 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { pathname } = new URL(req.url);
+  const p = await ambilSesi();
+  if (!p) {
+    return unauthorizedProblem(pathname);
+  }
+
   const { id: rawId } = await context.params;
   const cekId = parsePositiveIntId(rawId, pathname);
   if (!cekId.ok) {
@@ -28,9 +33,7 @@ export async function GET(
   }
 
   try {
-    const item = await prisma.item.findUnique({
-      where: { id: cekId.id },
-    });
+    const item = await cariItemMilik(p, cekId.id);
 
     if (!item) {
       return notFoundProblem(`Item dengan id ${cekId.id} tidak ditemukan.`, pathname);

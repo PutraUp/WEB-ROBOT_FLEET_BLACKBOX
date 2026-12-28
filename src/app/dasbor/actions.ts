@@ -27,7 +27,12 @@ export async function buatItem(
     return { pesan: "Akses ditolak." };
   }
 
-  const mentah = Object.fromEntries(formData);
+  const mentah = {
+    judul: formData.get("judul"),
+    kategori: formData.get("kategori"),
+    deskripsi: formData.get("deskripsi"),
+    ...(formData.has("tersedia") ? { tersedia: formData.get("tersedia") } : {}),
+  };
   const hasil = skemaItem.safeParse(mentah);
   if (!hasil.success) {
     return {

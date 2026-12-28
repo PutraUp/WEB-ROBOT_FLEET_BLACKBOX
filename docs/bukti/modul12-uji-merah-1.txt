@@ -1,0 +1,65 @@
+﻿
+> robot-fleet-black-box@1.0.0 test:unit
+> vitest run --project unit
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mC:/Users/Aruui/OneDrive - Universitas Pertamina/web-pemweb[39m
+
+ [32m✓[39m [30m[42m unit [49m[39m src/lib/otorisasi.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m [30m[42m unit [49m[39m src/lib/skema.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m src/app/dasbor/actions.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 14[2mms[22m[39m
+   [31m❯[39m Unit Test — Server Actions /dasbor/actions.ts [2m(3)[22m
+     [32m✓[39m tanpa sesi: buatItem ditolak dan DAL tidak pernah dipanggil[32m 3[2mms[22m[39m
+     [32m✓[39m tanpa sesi: hapusItem ditolak dan DAL hapus tidak dipanggil[32m 0[2mms[22m[39m
+[31m     [31m×[31m pemilik selalu diambil dari sesi walaupun formData menyisipkan pemilikId lain[39m[32m 9[2mms[22m[39m
+npm : 
+At line:1 char:122
++ ... Encoding = $OutputEncoding } catch {}; npm run test:unit 2>&1 | Out-F ...
++                                            ~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m src/app/dasbor/actions.test.ts[2m > [22mUnit Test — Server 
+Actions /dasbor/actions.ts[2m > [22mpemilik selalu diambil dari sesi walaupun formData menyisipkan pemilikId lain
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called with arguments: [ { id: 'u-sesi-asli', …(3) }, …(1) 
+][90m
+
+Received:
+
+[1m  1st vi.fn() call:
+
+[22m[33m@@ -1,9 +1,9 @@[90m
+[2m  [[22m
+[2m    {[22m
+[2m      "email": "ani@uji.local",[22m
+[32m-     "id": "u-sesi-asli",[90m
+[31m+     "id": "u-penyerang-spoof",[90m
+[2m      "name": "Ani",[22m
+[2m      "peran": "PENGGUNA",[22m
+[2m    },[22m
+[2m    {[22m
+[2m      "deskripsi": "Modul baterai lithium untuk stasiun dok AGV",[22m
+[31m[90m
+
+Number of calls: [1m1[22m
+[31m[39m
+[36m [2m❯[22m src/app/dasbor/actions.test.ts:[2m89:31[22m[39m
+    [90m 87|[39m
+    [90m 88|[39m     [34mexpect[39m(hasil)[33m.[39m[34mtoEqual[39m({ pesan[33m:[39m [32m"Item berhasil 
+disimpan."[39m })[33m;[39m
+    [90m 89|[39m     
+[34mexpect[39m(mockBuatItemMilik)[33m.[39m[34mtoHaveBeenCalledWith[39m(sesiAsli[33m,[39m {
+    [90m   |[39m                               [31m^[39m
+    [90m 90|[39m       judul[33m:[39m [32m"Baterai Cadangan 48V"[39m[33m,[39m
+    [90m 91|[39m       kategori[33m:[39m [32m"energi"[39m[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m18 passed[39m[22m[90m (19)[39m
+[2m   Start at [22m 17:05:08
+[2m   Duration [22m 1.02s[2m (environment 86%, import 9%, transform 3%, tests 1%, worker 1%)[22m
+

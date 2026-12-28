@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const skemaItem = z.object({
+export const skemaItem = z.strictObject({
   judul: z
     .string()
     .trim()

@@ -21,6 +21,12 @@ security/backups/
 security/secrets/
 security/certs/
 !.env.example
+!.env.test.example
+coverage/
+.vitest/
+test-results/
+playwright-report/
+playwright/.auth/
 .next
 out
 *.tsbuildinfo

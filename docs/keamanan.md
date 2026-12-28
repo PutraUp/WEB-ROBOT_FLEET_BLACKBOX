@@ -102,3 +102,16 @@ Pengujian dijalankan melalui `npm run test:vitest` menggunakan berkas [`tests/ap
 2. **Pembatasan Laju (*Rate Limiting*) Global:** Brute-force dicatat pada mesin SIEM simulasi, namun belum ada *rate limiter* terdistribusi berbasis Redis/WAF di depan endpoint `/api/v1/auth/login`.
 3. **Stateless Token Revocation:** Token sesi HMAC-SHA256 berumur maksimal 8 jam dan dihapus dari cookie saat logout (`POST /api/v1/auth/logout`), tetapi Bearer token yang masih berlaku sebelum masa kedaluwarsa belum memakai daftar blokir (*denylist*) di sisi server.
 4. **Ketergantungan Layanan Eksternal Open-Meteo:** Jika Open-Meteo mengalami gangguan berkepanjangan, aplikasi tetap aman (*fail-gracefully* dengan pesan `502`/`504` dan tombol coba lagi), namun rekomendasi cuaca operasional gudang sementara tidak tersedia hingga koneksi pulih atau ditambah lapisan *cache* cadangan.
+
+---
+
+## 7. Audit Dependensi & Otomasi Pembaruan (Modul 12)
+
+Hasil pemeriksaan `npm audit --omit=dev --audit-level=high` (tersimpan pada [`docs/bukti/audit-modul-12.txt`](bukti/audit-modul-12.txt), exit code `1`) menemukan **4 kerentanan tingkat *high*** pada dependensi transitif **`prisma@7.10.1`**:
+1. **`effect <=3.22.0`** (*ReDoS in Schema.TemplateLiteral*, melalui `@prisma/config` -> `prisma`).
+2. **`mysql2 <=3.24.6`** (*SQL injection under NO_BACKSLASH_ESCAPES mode*, melalui `prisma`).
+
+**Alasan & Mitigasi Risiko:**
+* Pembaruan otomatis `npm audit fix --force` menyarankan peningkatan mayor ke `prisma@8.0.1` (*breaking change*) sehingga **tidak dijalankan paksa** sesuai kebijakan stabilitas skema.
+* Aplikasi ini hanya menggunakan basis data **PostgreSQL** (`@prisma/adapter-pg` + `pg`) dan tidak pernah memakai konektor `mysql2` pada runtime produksi; sementara `effect` dan `@prisma/config` hanya dijalankan di mesin pengembang untuk CLI migrasi/generasi Prisma.
+* Pemantauan pembaruan dependensi mingguan dikonfigurasi pada [`.github/dependabot.yml`](../.github/dependabot.yml) (`package-ecosystem: "npm"`, `weekly`, batas 5 PR).

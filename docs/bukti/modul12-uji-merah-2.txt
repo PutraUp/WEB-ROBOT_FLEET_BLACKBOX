@@ -1,0 +1,56 @@
+﻿
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mC:/Users/Aruui/OneDrive - Universitas Pertamina/web-pemweb[39m
+
+ [31m❯[39m [30m[42m integrasi [49m[39m tests/integrasi/dal-item.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1219[2mms[22m[39m
+   [31m❯[39m Integration Test DAL — src/lib/layanan/item.ts (produk_uji) [2m(4)[22m
+     [33m[2m✓[22m[39m daftarItemMilik hanya mengembalikan item milik pemanggil (untuk PENGGUNA)[33m 470[2mms[22m[39m
+[31m     [31m×[31m cariItemMilik terhadap item milik orang lain mengembalikan null, namun ADMIN dapat mengakses[39m[32m 253[2mms[22m[39m
+     [32m✓[39m hapusItemMilik dan ubahItemMilik milik orang lain tidak mengubah/menghapus data[32m 252[2mms[22m[39m
+     [32m✓[39m buatItemMilik mengikat pemilikId ke sesi pemanggil[32m 240[2mms[22m[39m
+npx : 
+At line:1 char:122
++ ... } catch {}; npx vitest run tests/integrasi/dal-item.test.ts --project ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m integrasi [49m[39m tests/integrasi/dal-item.test.ts[2m > [22mIntegration Test 
+DAL — src/lib/layanan/item.ts (produk_uji)[2m > [22mcariItemMilik terhadap item milik orang lain mengembalikan null, 
+namun ADMIN dapat mengakses
+[31m[1mAssertionError[22m: expected { id: 34, …(7) } to be null[39m
+
+[32m- Expected:[39m
+null
+
+[31m+ Received:[39m
+{
+  "createdAt": 2026-12-23T10:06:53.610Z,
+  "deskripsi": "Deskripsi perangkat sintetis untuk uji integrasi DAL Modul 12.",
+  "id": 34,
+  "judul": "Modul Khusus A",
+  "kategori": "energi",
+  "pemilikId": "wuxHN1gANpNNrGCXXr9WeofMW1PQgBam",
+  "tersedia": true,
+  "updatedAt": 2026-12-23T10:06:53.610Z,
+}
+
+[36m [2m❯[22m tests/integrasi/dal-item.test.ts:[2m51:21[22m[39m
+    [90m 49|[39m
+    [90m 50|[39m     [35mconst[39m dibacaB [33m=[39m [35mawait[39m 
+[34mcariItemMilik[39m(penggunaB[33m,[39m itemA[33m.[39mid)[33m;[39m
+    [90m 51|[39m     [34mexpect[39m(dibacaB)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   |[39m                     [31m^[39m
+    [90m 52|[39m
+    [90m 53|[39m     [35mconst[39m dibacaA [33m=[39m [35mawait[39m 
+[34mcariItemMilik[39m(penggunaA[33m,[39m itemA[33m.[39mid)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 17:06:52
+[2m   Duration [22m 2.09s[2m (tests 62%, import 34%, transform 2%, setup 1%)[22m
+
